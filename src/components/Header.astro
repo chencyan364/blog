@@ -1,0 +1,204 @@
+---
+import { SITE, withBase } from '../config/site';
+
+interface Props {
+  currentPath: string;
+}
+
+const { currentPath } = Astro.props;
+
+function isCurrent(itemHref: string): boolean {
+  const target = withBase(itemHref);
+  const normalizedCurrent = currentPath.endsWith('/') ? currentPath : `${currentPath}/`;
+  if (itemHref === '/') {
+    return normalizedCurrent === target;
+  }
+  return normalizedCurrent.startsWith(target);
+}
+---
+
+<header class="site-header" id="site-header">
+  <div class="header-inner" id="header-inner">
+    <a class="site-brand" href={withBase('/')}>
+      <img class="brand-mark" src={withBase('/favicon.svg')} alt="" width="30" height="30" />
+      <span>{SITE.title}</span>
+      <span class="brand-subtitle">{SITE.subtitle}</span>
+    </a>
+
+    <div class="header-right">
+      <nav class="site-nav" aria-label="主导航">
+        <button
+          class="menu-button"
+          id="menu-button"
+          type="button"
+          popovertarget="site-menu"
+          popovertargetaction="toggle"
+          aria-controls="site-menu"
+        >
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          </svg>
+          <span>导航</span>
+        </button>
+
+        <ul id="site-menu" class="site-menu" popover="auto">
+          {SITE.nav.map((item) => {
+            const active = isCurrent(item.href);
+            return (
+              <li>
+                <a href={withBase(item.href)} aria-current={active ? 'page' : undefined}>
+                  {item.label}
+                </a>
+              </li>
+            );
+          })}
+          <li>
+            <a href={withBase('/rss.xml')}>RSS</a>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="header-actions">
+        <button
+          type="button"
+          class="icon-btn"
+          id="open-search-btn"
+          aria-label="搜索文章"
+          title="搜索文章 (快捷键 / 或 Ctrl+K)"
+        >
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <span class="kbd-hint" aria-hidden="true">/</span>
+        </button>
+
+        <button
+          type="button"
+          class="icon-btn theme-toggle"
+          id="theme-toggle-btn"
+          title="切换深浅色主题"
+        >
+          <span class="theme-option-dark">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
+            </svg>
+            <span class="sr-only">切换为深色主题</span>
+          </span>
+          <span class="theme-option-light">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+            <span class="sr-only">切换为浅色主题</span>
+          </span>
+        </button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<script>
+  // Conditional Popover polyfill (navbar guide)
+  if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
+    import('@oddbird/popover-polyfill');
+  }
+
+  // Single-tree responsive navbar measurement (no hardcoded breakpoints)
+  const header = document.getElementById('site-header');
+  const inner = document.getElementById('header-inner');
+  const menu = document.getElementById('site-menu');
+
+  if (header && inner && menu) {
+    let lastHeaderWidth = 0;
+    let isWide = false;
+
+    const updateNavLayout = (force = false) => {
+      const currentWidth = header.clientWidth;
+      // While collapsed, only remeasure when the header grows (avoids thrashing)
+      if (!force && !isWide && currentWidth <= lastHeaderWidth) {
+        return;
+      }
+      lastHeaderWidth = currentWidth;
+
+      const wasOpen = !isWide && menu.matches(':popover-open');
+      header.classList.add('is-measuring');
+      menu.removeAttribute('popover');
+      header.classList.add('is-wide');
+
+      const fits = inner.scrollWidth <= inner.clientWidth + 1;
+      isWide = fits;
+
+      if (fits) {
+        header.classList.add('is-wide');
+        menu.removeAttribute('popover');
+      } else {
+        header.classList.remove('is-wide');
+        menu.setAttribute('popover', 'auto');
+        if (wasOpen && typeof menu.showPopover === 'function') {
+          try {
+            menu.showPopover();
+          } catch {}
+        }
+      }
+
+      requestAnimationFrame(() => {
+        header.classList.remove('is-measuring');
+      });
+    };
+
+    const ro = new ResizeObserver(() => updateNavLayout(false));
+    ro.observe(header);
+    ro.observe(menu);
+    updateNavLayout(true);
+  }
+
+  // Two-state Dark Mode Toggle (dark-mode-toggle guide)
+  const themeBtn = document.getElementById('theme-toggle-btn');
+  const metaColorScheme = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+  const darkMql = window.matchMedia('(prefers-color-scheme: dark)');
+
+  function getSystemScheme(): 'light' | 'dark' {
+    return darkMql.matches ? 'dark' : 'light';
+  }
+
+  function getStoredScheme(): 'light' | 'dark' | null {
+    try {
+      const val = localStorage.getItem('color-scheme');
+      return val === 'light' || val === 'dark' ? val : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function syncMetaFromStorage() {
+    if (!metaColorScheme) return;
+    const stored = getStoredScheme();
+    metaColorScheme.content = stored ?? 'light dark';
+  }
+
+  themeBtn?.addEventListener('click', () => {
+    const stored = getStoredScheme();
+    const system = getSystemScheme();
+    const currentRendered = stored ?? system;
+    const target: 'light' | 'dark' = currentRendered === 'dark' ? 'light' : 'dark';
+
+    try {
+      if (target === system) {
+        localStorage.removeItem('color-scheme');
+      } else {
+        localStorage.setItem('color-scheme', target);
+      }
+    } catch {}
+
+    if (metaColorScheme) {
+      metaColorScheme.content = target === system ? 'light dark' : target;
+    }
+  });
+
+  window.addEventListener('storage', (event) => {
+    if (event.key === 'color-scheme' || event.key === null) {
+      syncMetaFromStorage();
+    }
+  });
+</script>

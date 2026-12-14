@@ -1,0 +1,40 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { formatShortDate, getPostMeta, getPostUrl, getPublishedPosts, groupPostsByYear } from '../utils/posts';
+
+const posts = await getPublishedPosts();
+const groups = groupPostsByYear(posts);
+---
+
+<BaseLayout title="归档" description="按发布年份整理的 Cyanworld Blog 全部文章时间轴。">
+  <header class="page-header">
+    <h1>文章归档</h1>
+    <p>共收录 {posts.length} 篇已发布文章，按年份倒序排列。</p>
+  </header>
+
+  {groups.map(({ year, posts: yearPosts }) => (
+    <section class="archive-year-group" aria-labelledby={`year-${year}`}>
+      <h2 class="archive-year" id={`year-${year}`}>
+        {year}
+        <span style="font-size: 0.85rem; color: var(--text-faint); font-weight: 500; margin-inline-start: 0.45rem;">
+          ({yearPosts.length})
+        </span>
+      </h2>
+      <ul class="archive-list">
+        {yearPosts.map((post) => {
+          const { readingMinutes } = getPostMeta(post.body);
+          return (
+            <li class="archive-row">
+              <a href={getPostUrl(post.id)}>{post.data.title}</a>
+              <span class="archive-row-meta">
+                <span>{post.data.category}</span>
+                <span>{readingMinutes} min</span>
+                <time datetime={post.data.pubDate.toISOString()}>{formatShortDate(post.data.pubDate)}</time>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  ))}
+</BaseLayout>

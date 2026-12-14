@@ -1,0 +1,44 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE, withBase } from '../config/site';
+---
+
+<BaseLayout title="关于" description="关于 Cyanworld Blog 的写作主题、纯静态架构与站内项目。">
+  <article class="article-card" style="max-inline-size: var(--article-max); margin-inline: auto;">
+    <header class="article-header">
+      <h1 class="article-title">关于 {SITE.title}</h1>
+      <p class="article-summary">
+        一个部署在 <code>cyanworld.me/blog/</code> 的轻量个人博客，用来记录工程实践、数字工具与生活片段。
+      </p>
+    </header>
+
+    <div class="prose">
+      <h2>设计思路</h2>
+      <p>
+        本站采用 Astro 静态站点生成（SSG）方案，所有文章均以纯 Markdown 文件存放在 Git 仓库中。
+        每次更新都在本地或 GitHub Actions 完成静态编译，只将最终的 HTML、CSS 与极少量交互脚本推送至发布分支，
+        服务器直接拉取并交由现有 Nginx 静态托管。
+      </p>
+      <ul>
+        <li><strong>零额外常驻进程</strong>：不运行数据库或后端博客引擎，几乎不占用服务器内存。</li>
+        <li><strong>原生现代体验</strong>：自动适配系统深浅色模式、内置静态全文检索、代码高亮与 RSS 订阅。</li>
+        <li><strong>写作低摩擦</strong>：新增一篇 <code>.md</code> 文件即可发布，内容完全归自己掌控。</li>
+      </ul>
+
+      <h2>Cyanworld 站内其他项目</h2>
+      <ul>
+        {SITE.ecosystemLinks.map((item) => (
+          <li>
+            <a href={item.href}>{item.label}</a> — {item.description}
+          </li>
+        ))}
+      </ul>
+
+      <h2>订阅与联系</h2>
+      <p>
+        你可以通过 <a href={withBase('/rss.xml')}>RSS Feed</a> 订阅最新文章，或回到
+        <a href={withBase('/')}>博客首页</a> 继续浏览。
+      </p>
+    </div>
+  </article>
+</BaseLayout>

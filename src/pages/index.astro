@@ -1,0 +1,79 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PostCard from '../components/PostCard.astro';
+import { SITE, withBase } from '../config/site';
+import { collectTags, getPostMeta, getPublishedPosts, getTagUrl } from '../utils/posts';
+
+const posts = await getPublishedPosts({ includePinnedSort: true });
+const tags = collectTags(posts);
+const totalWords = posts.reduce((sum, post) => sum + getPostMeta(post.body).wordCount, 0);
+---
+
+<BaseLayout description={SITE.description}>
+  <section class="hero">
+    <div class="hero-eyebrow">
+      <span class="hero-dot" aria-hidden="true"></span>
+      <span>cyanworld.me/blog · Static Journal</span>
+    </div>
+    <h1>{SITE.subtitle}</h1>
+    <p class="hero-lead">
+      {SITE.description} 采用纯静态生成与 Nginx 直接托管，专注写作、排版与快速阅读体验。
+    </p>
+
+    <div class="hero-meta-row">
+      <div class="stats-strip">
+        <span><strong>{posts.length}</strong>篇文章</span>
+        <span><strong>{tags.length}</strong>个标签</span>
+        <span><strong>{(totalWords / 1000).toFixed(1)}k</strong>总字数</span>
+      </div>
+      <div class="hero-links">
+        <a class="pill-link" href={withBase('/archive/')}>时间归档</a>
+        <a class="pill-link" href={withBase('/rss.xml')}>RSS 订阅</a>
+        <a class="pill-link" href={withBase('/about/')}>关于本站</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="home-grid">
+    <section aria-labelledby="latest-posts-heading">
+      <div class="section-heading">
+        <h2 id="latest-posts-heading">最新文章</h2>
+        <a href={withBase('/archive/')}>查看全部归档 →</a>
+      </div>
+
+      <div class="posts-stack">
+        {posts.map((post) => (
+          <PostCard post={post} />
+        ))}
+      </div>
+    </section>
+
+    <aside class="sidebar" aria-label="侧边导航与聚合">
+      <section class="widget">
+        <h2 class="widget-title">标签索引</h2>
+        <div class="widget-tags">
+          {tags.map(({ tag, count }) => (
+            <a class="tag-chip" href={getTagUrl(tag)}>
+              <span>#{tag}</span>
+              <span class="tag-count">{count}</span>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <section class="widget">
+        <h2 class="widget-title">Cyanworld 站内</h2>
+        <ul class="eco-list">
+          {SITE.ecosystemLinks.map((item) => (
+            <li class="eco-item">
+              <a href={item.href}>
+                <span class="eco-name">{item.label}</span>
+                <span class="eco-desc">{item.description}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </aside>
+  </div>
+</BaseLayout>

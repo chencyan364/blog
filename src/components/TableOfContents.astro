@@ -1,0 +1,41 @@
+---
+import type { MarkdownHeading } from 'astro';
+
+interface Props {
+  headings: MarkdownHeading[];
+  variant: 'desktop' | 'mobile';
+}
+
+const { headings, variant } = Astro.props;
+const filtered = headings.filter((h) => h.depth === 2 || h.depth === 3);
+---
+
+{filtered.length > 0 && variant === 'mobile' && (
+  <details class="toc-mobile">
+    <summary>文章目录（{filtered.length} 节）</summary>
+    <ul class="toc-list" style="margin-block-start: 0.7rem;">
+      {filtered.map((h) => (
+        <li>
+          <a class:list={['toc-link', `depth-${h.depth}`]} href={`#${h.slug}`}>
+            {h.text}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </details>
+)}
+
+{filtered.length > 0 && variant === 'desktop' && (
+  <aside class="toc-aside" aria-label="文章目录">
+    <h2 class="toc-title">目录</h2>
+    <ul class="toc-list" id="desktop-toc-list">
+      {filtered.map((h) => (
+        <li>
+          <a class:list={['toc-link', `depth-${h.depth}`]} href={`#${h.slug}`} data-toc-target={h.slug}>
+            {h.text}
+          </a>
+        </li>
+      ))}
+    </ul>
+  </aside>
+)}

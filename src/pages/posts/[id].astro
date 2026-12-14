@@ -1,0 +1,190 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TableOfContents from '../../components/TableOfContents.astro';
+import { withBase } from '../../config/site';
+import {
+  formatDate,
+  getPostMeta,
+  getPostUrl,
+  getPublishedPosts,
+  getTagUrl,
+} from '../../utils/posts';
+
+export async function getStaticPaths() {
+  const posts = await getPublishedPosts();
+  return posts.map((post, index) => ({
+    params: { id: post.id },
+    props: {
+      post,
+      newerPost: index > 0 ? posts[index - 1] : null,
+      olderPost: index < posts.length - 1 ? posts[index + 1] : null,
+    },
+  }));
+}
+
+const { post, newerPost, olderPost } = Astro.props;
+const { Content, headings } = await render(post);
+const { wordCount, readingMinutes } = getPostMeta(post.body);
+const hasToc = headings.some((h) => h.depth === 2 || h.depth === 3);
+---
+
+<BaseLayout
+  title={post.data.title}
+  description={post.data.description}
+  showReadingProgress={true}
+  ogType="article"
+>
+  <div class:list={['article-layout', { 'has-toc': hasToc }]}>
+    <article class="article-card">
+      <nav class="breadcrumb" aria-label="面包屑导航">
+        <a href={withBase('/')}>首页</a>
+        <span aria-hidden="true">/</span>
+        <a href={withBase('/archive/')}>文章</a>
+        <span aria-hidden="true">/</span>
+        <span>{post.data.category}</span>
+      </nav>
+
+      <header class="article-header">
+        <h1 class="article-title">{post.data.title}</h1>
+        <p class="article-summary">{post.data.description}</p>
+
+        <div class="article-meta">
+          <time datetime={post.data.pubDate.toISOString()}>
+            发布于 {formatDate(post.data.pubDate)}
+          </time>
+          {post.data.updatedDate && (
+            <time datetime={post.data.updatedDate.toISOString()}>
+              更新于 {formatDate(post.data.updatedDate)}
+            </time>
+          )}
+          <span>约 {wordCount} 字</span>
+          <span>预计阅读 {readingMinutes} 分钟</span>
+        </div>
+
+        {post.data.tags.length > 0 && (
+          <div class="article-meta-tags">
+            {post.data.tags.map((tag) => (
+              <a class="tag-chip" href={getTagUrl(tag)}>
+                #{tag}
+              </a>
+            ))}
+          </div>
+        )}
+      </header>
+
+      <TableOfContents headings={headings} variant="mobile" />
+
+      <div class="prose" id="article-prose">
+        <Content />
+      </div>
+
+      {(newerPost || olderPost) && (
+        <nav class="post-neighbors" aria-label="相邻文章导航">
+          {olderPost ? (
+            <a class="neighbor-card" href={getPostUrl(olderPost.id)}>
+              <span class="neighbor-label">← 上一篇</span>
+              <span class="neighbor-title">{olderPost.data.title}</span>
+            </a>
+          ) : (
+            <div></div>
+          )}
+
+          {newerPost && (
+            <a class="neighbor-card is-next" href={getPostUrl(newerPost.id)}>
+              <span class="neighbor-label">下一篇 →</span>
+              <span class="neighbor-title">{newerPost.data.title}</span>
+            </a>
+          )}
+        </nav>
+      )}
+    </article>
+
+    <TableOfContents headings={headings} variant="desktop" />
+  </div>
+
+  <script>
+    // 1. Scroll progress fallback for browsers without native animation-timeline: scroll()
+    const progressEl = document.getElementById('reading-progress');
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (progressEl && !prefersReducedMotion && !CSS.supports('animation-timeline', 'scroll()')) {
+      const updateProgress = () => {
+        const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+        const ratio = scrollable > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollable)) : 0;
+        progressEl.style.transform = `scaleX(${ratio})`;
+      };
+      window.addEventListener('scroll', updateProgress, { passive: true });
+      window.addEventListener('resize', updateProgress, { passive: true });
+      updateProgress();
+    }
+
+    // 2. Enhance prose code blocks with language badge & copy button, wrap wide tables
+    const prose = document.getElementById('article-prose');
+    if (prose) {
+      prose.querySelectorAll('pre.astro-code').forEach((pre) => {
+        if (pre.parentElement?.classList.contains('code-block-wrapper')) return;
+        const lang = pre.getAttribute('data-language') || 'text';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-block-wrapper';
+
+        const toolbar = document.createElement('div');
+        toolbar.className = 'code-block-toolbar';
+
+        const langLabel = document.createElement('span');
+        langLabel.textContent = lang;
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'copy-code-btn';
+        copyBtn.textContent = '复制';
+        copyBtn.addEventListener('click', async () => {
+          const code = pre.textContent ?? '';
+          try {
+            await navigator.clipboard.writeText(code);
+            copyBtn.textContent = '已复制';
+            setTimeout(() => {
+              copyBtn.textContent = '复制';
+            }, 1600);
+          } catch {
+            copyBtn.textContent = '复制失败';
+            setTimeout(() => {
+              copyBtn.textContent = '复制';
+            }, 1600);
+          }
+        });
+
+        toolbar.append(langLabel, copyBtn);
+        pre.parentNode?.insertBefore(wrapper, pre);
+        wrapper.append(toolbar, pre);
+      });
+
+      prose.querySelectorAll('table').forEach((table) => {
+        if (table.parentElement?.classList.contains('table-scroll')) return;
+        const wrap = document.createElement('div');
+        wrap.className = 'table-scroll';
+        table.parentNode?.insertBefore(wrap, table);
+        wrap.append(table);
+      });
+
+      // 3. Active heading highlight for desktop sticky TOC
+      const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc-target]'));
+      if (tocLinks.length > 0 && 'IntersectionObserver' in window) {
+        const map = new Map(tocLinks.map((a) => [a.dataset.tocTarget!, a]));
+        const headings = Array.from(prose.querySelectorAll<HTMLElement>('h2[id], h3[id]'));
+        const observer = new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              if (entry.isIntersecting) {
+                tocLinks.forEach((a) => a.classList.remove('is-active'));
+                map.get(entry.target.id)?.classList.add('is-active');
+                break;
+              }
+            }
+          },
+          { rootMargin: '-80px 0px -70% 0px', threshold: 0 }
+        );
+        headings.forEach((h) => observer.observe(h));
+      }
+    }
+  </script>
+</BaseLayout>

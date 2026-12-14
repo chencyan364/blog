@@ -1,0 +1,40 @@
+---
+import { formatDate, getPostMeta, getPostUrl, getTagUrl, type PostEntry } from '../utils/posts';
+
+interface Props {
+  post: PostEntry;
+}
+
+const { post } = Astro.props;
+const { title, description, pubDate, category, tags, pinned } = post.data;
+const { readingMinutes, wordCount } = getPostMeta(post.body);
+const postUrl = getPostUrl(post.id);
+---
+
+<article class:list={['post-card', { 'is-pinned': pinned }]}>
+  <div class="post-card-meta">
+    {pinned && <span class="badge badge-pinned">置顶</span>}
+    <span class="badge badge-category">{category}</span>
+    <time datetime={pubDate.toISOString()}>{formatDate(pubDate)}</time>
+    <span aria-hidden="true">·</span>
+    <span>约 {wordCount} 字</span>
+    <span aria-hidden="true">·</span>
+    <span>{readingMinutes} 分钟阅读</span>
+  </div>
+
+  <h3 class="post-card-title">
+    <a href={postUrl}>{title}</a>
+  </h3>
+
+  <p class="post-card-desc">{description}</p>
+
+  {tags.length > 0 && (
+    <div class="post-card-tags">
+      {tags.map((tag) => (
+        <a class="tag-chip" href={getTagUrl(tag)}>
+          #{tag}
+        </a>
+      ))}
+    </div>
+  )}
+</article>
