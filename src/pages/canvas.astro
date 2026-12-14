@@ -624,13 +624,36 @@ const faviconUrl = withBase('/favicon.svg');
       let showHud = false;
       const ripples = [];
 
-      const nodes = postsData.map((post, i) => {
+      const effectivePosts =
+        postsData.length > 0
+          ? postsData
+          : [
+              {
+                id: '__empty__',
+                title: '空间画布已就绪（暂无已发布文章）',
+                description:
+                  '当你在 src/content/posts/ 中同步 Markdown 文章后，这里会自动将每篇文章渲染为 HTML-in-Canvas 可拖拽节点并生成共享标签连线。',
+                date: new Date().toISOString().slice(0, 10),
+                category: '提示',
+                tags: ['HTML-in-Canvas'],
+                readingMinutes: 1,
+                wordCount: 0,
+                url: '/blog/',
+                searchText: '空间画布已就绪 暂无文章',
+                isEmptyPlaceholder: true,
+              },
+            ];
+
+      const nodes = effectivePosts.map((post, i) => {
         const el = document.createElement('article');
         el.setAttribute('drawable', '');
         el.className = 'canvas-card';
         const tagsHtml = (post.tags || [])
           .map((t) => `<button type="button" class="mini-tag" data-tag="${t}">#${t}</button>`)
           .join('');
+        const actionBtnHtml = post.isEmptyPlaceholder
+          ? `<a class="hud-btn" href="/blog/">返回首页</a>`
+          : `<button type="button" class="read-btn" data-open="${post.id}">阅读 →</button>`;
         el.innerHTML = `
           <div class="card-handle">
             <div style="display:flex;align-items:center;gap:0.45rem;">
@@ -643,7 +666,7 @@ const faviconUrl = withBase('/favicon.svg');
           <p class="card-desc">${post.description}</p>
           <div class="card-footer">
             <div class="card-tags">${tagsHtml}</div>
-            <button type="button" class="read-btn" data-open="${post.id}">阅读 →</button>
+            ${actionBtnHtml}
           </div>
         `;
         layer.appendChild(el);
