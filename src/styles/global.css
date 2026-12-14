@@ -1038,6 +1038,42 @@ dialog.search-dialog::backdrop {
   color: var(--text);
 }
 
+.empty-state {
+  padding: 2.4rem 1.75rem;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  text-align: center;
+}
+
+.empty-state-title {
+  margin: 0 0 0.45rem;
+  font-size: 1.05rem;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.empty-state-desc {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--text-muted);
+}
+
+.empty-state-desc code {
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.3rem;
+  background: var(--surface-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  color: var(--accent);
+}
+
+.widget-empty {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--text-faint);
+}
+
 /* ==========================================================================
    Article Detail Layout & Prose Typography
    ========================================================================== */

@@ -133,6 +133,11 @@ const searchIndexUrl = withBase('/search.json');
 
     function runSearch(query: string) {
       if (!records) return;
+      if (records.length === 0) {
+        activeIdx = -1;
+        resultsEl!.innerHTML = '<div class="search-status">当前暂无可检索的文章</div>';
+        return;
+      }
       const trimmed = query.trim();
       if (!trimmed) {
         renderList(records.slice(0, 8), []);

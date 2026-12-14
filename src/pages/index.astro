@@ -7,6 +7,7 @@ import { collectTags, getPostMeta, getPublishedPosts, getTagUrl } from '../utils
 const posts = await getPublishedPosts({ includePinnedSort: true });
 const tags = collectTags(posts);
 const totalWords = posts.reduce((sum, post) => sum + getPostMeta(post.body).wordCount, 0);
+const formattedWords = totalWords >= 1000 ? `${(totalWords / 1000).toFixed(1)}k` : `${totalWords}`;
 const categories = Array.from(
   posts.reduce((map, post) => {
     map.set(post.data.category, (map.get(post.data.category) ?? 0) + 1);
@@ -30,7 +31,7 @@ const categories = Array.from(
       <div class="stats-strip">
         <span><strong>{posts.length}</strong>篇文章</span>
         <span><strong>{tags.length}</strong>个标签</span>
-        <span><strong>{(totalWords / 1000).toFixed(1)}k</strong>总字数</span>
+        <span><strong>{formattedWords}</strong>总字数</span>
       </div>
       <div class="hero-links">
         <a class="pill-link" href={withBase('/archive/')}>时间归档</a>
@@ -47,36 +48,53 @@ const categories = Array.from(
         <a href={withBase('/archive/')}>查看全部归档 →</a>
       </div>
 
-      <div class="posts-stack">
-        {posts.map((post) => (
-          <PostCard post={post} />
-        ))}
-      </div>
+      {posts.length > 0 ? (
+        <div class="posts-stack">
+          {posts.map((post) => (
+            <PostCard post={post} />
+          ))}
+        </div>
+      ) : (
+        <div class="empty-state">
+          <p class="empty-state-title">暂无文章</p>
+          <p class="empty-state-desc">
+            博客已准备就绪，在 <code>src/content/posts/</code> 添加 Markdown 文章并发布后即可在此展示。
+          </p>
+        </div>
+      )}
     </section>
 
     <aside class="sidebar" aria-label="侧边导航与聚合">
       <section class="widget">
         <h2 class="widget-title">标签索引</h2>
-        <div class="widget-tags">
-          {tags.map(({ tag, count }) => (
-            <a class="tag-chip" href={getTagUrl(tag)}>
-              <span>#{tag}</span>
-              <span class="tag-count">{count}</span>
-            </a>
-          ))}
-        </div>
+        {tags.length > 0 ? (
+          <div class="widget-tags">
+            {tags.map(({ tag, count }) => (
+              <a class="tag-chip" href={getTagUrl(tag)}>
+                <span>#{tag}</span>
+                <span class="tag-count">{count}</span>
+              </a>
+            ))}
+          </div>
+        ) : (
+          <p class="widget-empty">暂无标签</p>
+        )}
       </section>
 
       <section class="widget">
         <h2 class="widget-title">文章分类</h2>
-        <ul class="category-list">
-          {categories.map(([name, count]) => (
-            <li class="category-item">
-              <span>{name}</span>
-              <span class="tag-count">{count} 篇</span>
-            </li>
-          ))}
-        </ul>
+        {categories.length > 0 ? (
+          <ul class="category-list">
+            {categories.map(([name, count]) => (
+              <li class="category-item">
+                <span>{name}</span>
+                <span class="tag-count">{count} 篇</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="widget-empty">暂无分类</p>
+        )}
       </section>
     </aside>
   </div>

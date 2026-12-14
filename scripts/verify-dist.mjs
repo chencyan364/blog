@@ -9,28 +9,36 @@ const sitemapIndex = read('sitemap-index.xml');
 const search = JSON.parse(read('search.json'));
 const home = read('index.html');
 const about = read('about/index.html');
-const post = read('posts/hello-cyanworld/index.html');
+const archive = read('archive/index.html');
+const tagsIndex = read('tags/index.html');
 const notFound = read('404.html');
 
 const checks = {
   rssChannelLink: rss.includes('<link>https://cyanworld.me/blog/</link>'),
-  rssItemLink: rss.includes('<link>https://cyanworld.me/blog/posts/hello-cyanworld/</link>'),
-  rssUtf8Ok: rss.includes('青境随笔') && rss.includes('你好，Cyanworld'),
+  rssUtf8Ok: rss.includes('青境随笔'),
   sitemapHasBlogPrefix: sitemapIndex.includes('https://cyanworld.me/blog/sitemap-0.xml'),
-  searchCount: Array.isArray(search) && search.length >= 1,
+  searchIsArray: Array.isArray(search),
   searchUrlsValid: search.every((x) => x.url.startsWith('/blog/posts/') && x.url.endsWith('/')),
   homeCanonical: home.includes('href="https://cyanworld.me/blog/"'),
   homeCssBase: /href="\/blog\/_astro\/[^"]+\.css"/.test(home),
   homeJsBase: /src="\/blog\/_astro\/[^"]+\.js"/.test(home),
   homeFaviconBase: home.includes('href="/blog/favicon.svg"'),
-  postCanonical: post.includes('href="https://cyanworld.me/blog/posts/hello-cyanworld/"'),
-  postShikiDark: post.includes('--shiki-dark'),
-  postReadingBar: post.includes('id="reading-progress"'),
+  archiveRendered: archive.includes('文章归档'),
+  tagsRendered: tagsIndex.includes('全部标签'),
   dialogClosedby: home.includes('closedby="any"'),
   colorSchemeMeta: home.includes('name="color-scheme" content="light dark"'),
   custom404BackHome: notFound.includes('href="/blog/"'),
   blogOnlyNoExternalSiteLinks: !/(resume-v2|coffee-map|fixlife)/.test(home + about),
 };
+
+// 当存在已发布文章时，附加校验第一篇文章详情页与 RSS 条目
+if (search.length > 0) {
+  const firstSlug = search[0].url.replace(/^\/blog\/posts\//, '').replace(/\/$/, '');
+  const firstPostHtml = read(path.join('posts', firstSlug, 'index.html'));
+  checks.firstPostCanonical = firstPostHtml.includes(`href="https://cyanworld.me/blog/posts/${firstSlug}/"`);
+  checks.firstPostReadingBar = firstPostHtml.includes('id="reading-progress"');
+  checks.rssFirstItemLink = rss.includes(`<link>https://cyanworld.me/blog/posts/${firstSlug}/</link>`);
+}
 
 console.log(JSON.stringify(checks, null, 2));
 
