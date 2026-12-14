@@ -11,6 +11,7 @@ const home = read('index.html');
 const about = read('about/index.html');
 const archive = read('archive/index.html');
 const tagsIndex = read('tags/index.html');
+const canvasPage = read('canvas/index.html');
 const notFound = read('404.html');
 
 const checks = {
@@ -29,6 +30,7 @@ const checks = {
   colorSchemeMeta: home.includes('name="color-scheme" content="light dark"'),
   custom404BackHome: notFound.includes('href="/blog/"'),
   blogOnlyNoExternalSiteLinks: !/(resume-v2|coffee-map|fixlife)/.test(home + about),
+  canvasPageDrawable: canvasPage.includes('content="drawable"') && canvasPage.includes('drawElementImage'),
 };
 
 // 当存在已发布文章时，附加校验第一篇文章详情页与 RSS 条目
