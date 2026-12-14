@@ -9,22 +9,22 @@ const tags = collectTags(posts);
 <BaseLayout title="标签" description="按主题标签浏览 Cyanworld Blog 的全部文章。">
   <header class="page-header">
     <h1>全部标签</h1>
-    <p>共 {tags.length} 个主题标签，点击标签可查看对应文章集合。</p>
+    <p>共整理出 {tags.length} 个主题标签，点击即可检索对应文章。</p>
   </header>
 
   {tags.length > 0 ? (
-    <div class="tags-grid">
+    <div class="tags-directory">
       {tags.map(({ tag, count }) => (
-        <a class="tag-tile" href={getTagUrl(tag)}>
+        <a class="tag-directory-item" href={getTagUrl(tag)}>
           <span>#{tag}</span>
-          <span class="tag-count">{count}</span>
+          <span class="tag-directory-count">{count} 篇</span>
         </a>
       ))}
     </div>
   ) : (
-    <div class="empty-state">
-      <p class="empty-state-title">暂无标签</p>
-      <p class="empty-state-desc">为文章添加标签后，这里会自动聚合展示。</p>
+    <div class="empty-ledger">
+      <h2 class="empty-ledger-title">尚无主题标签</h2>
+      <p class="empty-ledger-desc">为文章补充标签元数据后，此处会自动汇总展示。</p>
     </div>
   )}
 </BaseLayout>

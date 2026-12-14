@@ -17,84 +17,101 @@ const categories = Array.from(
 ---
 
 <BaseLayout description={SITE.description}>
-  <section class="hero">
-    <div class="hero-eyebrow">
-      <span class="hero-dot" aria-hidden="true"></span>
-      <span>cyanworld.me/blog · Static Journal</span>
+  <header class="masthead">
+    <div class="masthead-main">
+      <h1>{SITE.subtitle}</h1>
+      <p class="masthead-desc">
+        {SITE.description} 专注清晰排版、原生交互与安静的阅读节奏。
+      </p>
     </div>
-    <h1>{SITE.subtitle}</h1>
-    <p class="hero-lead">
-      {SITE.description} 采用纯静态生成与 Nginx 直接托管，专注写作、排版与快速阅读体验。
-    </p>
 
-    <div class="hero-meta-row">
-      <div class="stats-strip">
-        <span><strong>{posts.length}</strong>篇文章</span>
-        <span><strong>{tags.length}</strong>个标签</span>
-        <span><strong>{formattedWords}</strong>总字数</span>
-      </div>
-      <div class="hero-links">
-        <a class="pill-link" href={withBase('/archive/')}>时间归档</a>
-        <a class="pill-link" href={withBase('/rss.xml')}>RSS 订阅</a>
-        <a class="pill-link" href={withBase('/about/')}>关于本站</a>
-      </div>
+    <div class="masthead-aside">
+      <svg class="celadon-seal" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+        <circle cx="32" cy="32" r="27" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.25" />
+        <path
+          d="M44 21.2C40.8 18 36.3 16 31.3 16C21.7 16 14.5 23.2 14.5 32C14.5 40.8 21.7 48 31.3 48C36.5 48 41 45.9 44.1 42.5"
+          stroke="currentColor"
+          stroke-width="2.4"
+          stroke-linecap="round"
+        />
+        <circle cx="46.5" cy="32" r="3.4" fill="currentColor" />
+      </svg>
+      <a class="masthead-link" href={withBase('/canvas/')}>进入空间画布 →</a>
     </div>
-  </section>
+  </header>
 
-  <div class="home-grid">
+  <div class="editorial-grid">
     <section aria-labelledby="latest-posts-heading">
-      <div class="section-heading">
+      <div class="section-bar">
         <h2 id="latest-posts-heading">最新文章</h2>
         <a href={withBase('/archive/')}>查看全部归档 →</a>
       </div>
 
       {posts.length > 0 ? (
-        <div class="posts-stack">
+        <div class="posts-ledger">
           {posts.map((post) => (
             <PostCard post={post} />
           ))}
         </div>
       ) : (
-        <div class="empty-state">
-          <p class="empty-state-title">暂无文章</p>
-          <p class="empty-state-desc">
-            博客已准备就绪，在 <code>src/content/posts/</code> 添加 Markdown 文章并发布后即可在此展示。
+        <div class="empty-ledger">
+          <h3 class="empty-ledger-title">尚无已发布文章</h3>
+          <p class="empty-ledger-desc">
+            在 <code>src/content/posts/</code> 目录放入 Markdown 手稿并构建发布后，文章将直接呈现在此处。
           </p>
         </div>
       )}
     </section>
 
-    <aside class="sidebar" aria-label="侧边导航与聚合">
-      <section class="widget">
-        <h2 class="widget-title">标签索引</h2>
+    <aside class="index-rail" aria-label="目录与聚合索引">
+      <section class="rail-section">
+        <h2>主题标签</h2>
         {tags.length > 0 ? (
-          <div class="widget-tags">
+          <ul class="rail-list">
             {tags.map(({ tag, count }) => (
-              <a class="tag-chip" href={getTagUrl(tag)}>
-                <span>#{tag}</span>
-                <span class="tag-count">{count}</span>
-              </a>
-            ))}
-          </div>
-        ) : (
-          <p class="widget-empty">暂无标签</p>
-        )}
-      </section>
-
-      <section class="widget">
-        <h2 class="widget-title">文章分类</h2>
-        {categories.length > 0 ? (
-          <ul class="category-list">
-            {categories.map(([name, count]) => (
-              <li class="category-item">
-                <span>{name}</span>
-                <span class="tag-count">{count} 篇</span>
+              <li class="rail-row">
+                <a href={getTagUrl(tag)}>#{tag}</a>
+                <span class="rail-count">{count} 篇</span>
               </li>
             ))}
           </ul>
         ) : (
-          <p class="widget-empty">暂无分类</p>
+          <p class="rail-empty">暂无标签</p>
         )}
+      </section>
+
+      <section class="rail-section">
+        <h2>文章栏目</h2>
+        {categories.length > 0 ? (
+          <ul class="rail-list">
+            {categories.map(([name, count]) => (
+              <li class="rail-row">
+                <span>{name}</span>
+                <span class="rail-count">{count} 篇</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="rail-empty">暂无栏目</p>
+        )}
+      </section>
+
+      <section class="rail-section">
+        <h2>刊物索引</h2>
+        <ul class="rail-list">
+          <li class="rail-row">
+            <span>收录篇目</span>
+            <span class="rail-count">{posts.length} 篇 · {formattedWords} 字</span>
+          </li>
+          <li class="rail-row">
+            <a href={withBase('/canvas/')}>空间画布视图</a>
+            <span class="rail-count">Canvas</span>
+          </li>
+          <li class="rail-row">
+            <a href={withBase('/rss.xml')}>RSS 订阅源</a>
+            <span class="rail-count">XML</span>
+          </li>
+        </ul>
       </section>
     </aside>
   </div>

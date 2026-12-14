@@ -10,6 +10,7 @@ export const SITE = {
     { label: '文章', href: '/' },
     { label: '归档', href: '/archive/' },
     { label: '标签', href: '/tags/' },
+    { label: '画布', href: '/canvas/' },
     { label: '关于', href: '/about/' },
   ],
 } as const;

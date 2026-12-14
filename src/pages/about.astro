@@ -3,33 +3,29 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { SITE, withBase } from '../config/site';
 ---
 
-<BaseLayout title="关于" description="关于 Cyanworld Blog 的写作主题与纯静态架构。">
-  <article class="article-card" style="max-inline-size: var(--article-max); margin-inline: auto;">
+<BaseLayout title="关于" description="关于 Cyanworld Blog 的写作方向与纯静态发布架构。">
+  <article class="article-sheet">
     <header class="article-header">
-      <h1 class="article-title">关于 {SITE.title}</h1>
+      <h1 class="article-title">关于 {SITE.subtitle}</h1>
       <p class="article-summary">
-        一个部署在 <code>cyanworld.me/blog/</code> 的轻量个人博客，用来记录工程实践、数字工具与生活片段。
+        部署在 <code>cyanworld.me/blog/</code> 的独立个人手记，持续记录工程实践、数字工具与日常思考。
       </p>
     </header>
 
     <div class="prose">
-      <h2>设计思路</h2>
+      <h2>写作与架构</h2>
       <p>
-        本站采用 Astro 静态站点生成（SSG）方案，所有文章均以纯 Markdown 文件存放在 Git 仓库中。
-        每次更新都在本地或 GitHub Actions 完成静态编译，只将最终的 HTML、CSS 与极少量交互脚本推送至发布分支，
-        服务器直接拉取并交由现有 Nginx 静态托管。
+        本站基于 Astro 静态站点生成构建，全部手稿均以纯 Markdown 文本保存在 Git 仓库内。每次定稿后在本地或持续集成流水线完成编译，仅输出纯净的 HTML、CSS 与按需渐进增强脚本，由现有 Nginx 直接静态分发。
       </p>
       <ul>
-        <li><strong>零额外常驻进程</strong>：不运行数据库或后端博客引擎，几乎不占用服务器内存。</li>
-        <li><strong>原生现代体验</strong>：自动适配系统深浅色模式、内置静态全文检索、代码高亮与 RSS 订阅。</li>
-        <li><strong>写作低摩擦</strong>：新增一篇 <code>.md</code> 文件即可发布，内容完全归自己掌控。</li>
+        <li>无常驻后端进程与数据库依赖，长期维护简单稳定。</li>
+        <li>原生适配系统深浅色外观，内置本地静态全文检索、双主题代码高亮与空间画布视图。</li>
+        <li>写作流程保持纯粹，新增一篇 <code>.md</code> 文稿即可同步归档发布。</li>
       </ul>
 
-      <h2>订阅与浏览</h2>
+      <h2>浏览与订阅</h2>
       <p>
-        你可以通过 <a href={withBase('/rss.xml')}>RSS Feed</a> 订阅最新文章，按
-        <a href={withBase('/archive/')}>年份归档</a> 或 <a href={withBase('/tags/')}>标签索引</a> 检索，
-        也可以回到 <a href={withBase('/')}>博客首页</a> 继续浏览。
+        你可以通过 <a href={withBase('/rss.xml')}>RSS 订阅源</a> 追踪更新，在 <a href={withBase('/archive/')}>文章归档</a> 与 <a href={withBase('/tags/')}>全部标签</a> 中按时间或主题查阅，也可以前往 <a href={withBase('/canvas/')}>空间画布</a> 以二维节点视角探索文章关联，或返回 <a href={withBase('/')}>博客首页</a> 继续阅读。
       </p>
     </div>
   </article>

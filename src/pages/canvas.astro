@@ -52,29 +52,87 @@ const faviconUrl = withBase('/favicon.svg');
       } catch (e) {}
     </script>
     <title>空间画布 · {SITE.title}</title>
-    <meta name="description" content="基于 HTML-in-Canvas 重新设计的 Cyanworld Blog 空间画布视图。" />
+    <meta name="description" content="基于 HTML-in-Canvas 构建的青境随笔空间画布阅读视图。" />
     <link rel="icon" type="image/svg+xml" href={faviconUrl} />
-    <style>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+    />
+    <style is:global>
       :root {
-        --bg: light-dark(#f4f7f6, #0b1113);
-        --surface: light-dark(#ffffff, #121b1e);
-        --surface-alt: light-dark(#eaf0ef, #182428);
-        --text: light-dark(#152022, #e7f0f1);
-        --muted: light-dark(#526569, #93aab0);
-        --border: light-dark(rgba(21, 32, 34, 0.12), rgba(231, 240, 241, 0.14));
-        --accent: light-dark(#0b6e75, #52d6de);
-        --accent-fg: light-dark(#ffffff, #061d20);
-        --accent-soft: light-dark(rgba(11, 110, 117, 0.1), rgba(82, 214, 222, 0.14));
-        --shadow: light-dark(
-          0 10px 30px rgba(12, 24, 27, 0.08),
-          0 14px 36px rgba(0, 0, 0, 0.46)
-        );
-        --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", -apple-system,
-          BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        --font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo,
+        --bg-light: #f3f6f5;
+        --bg-dark: #0a1113;
+        --surface-light: #fafdfc;
+        --surface-dark: #10191c;
+        --surface-alt-light: #e6efee;
+        --surface-alt-dark: #162327;
+        --text-light: #111c1e;
+        --text-dark: #e7f0f0;
+        --muted-light: #45595d;
+        --muted-dark: #94adb1;
+        --border-light: rgba(17, 28, 30, 0.14);
+        --border-dark: rgba(231, 240, 240, 0.15);
+        --accent-light: #0a666d;
+        --accent-dark: #5ce0e6;
+        --accent-fg-light: #ffffff;
+        --accent-fg-dark: #062023;
+        --accent-soft-light: rgba(10, 102, 109, 0.09);
+        --accent-soft-dark: rgba(92, 224, 230, 0.13);
+        --shadow-light: 0 12px 32px rgba(13, 25, 28, 0.08);
+        --shadow-dark: 0 16px 40px rgba(0, 0, 0, 0.48);
+
+        --bg: var(--bg-light);
+        --surface: var(--surface-light);
+        --surface-alt: var(--surface-alt-light);
+        --text: var(--text-light);
+        --muted: var(--muted-light);
+        --border: var(--border-light);
+        --accent: var(--accent-light);
+        --accent-fg: var(--accent-fg-light);
+        --accent-soft: var(--accent-soft-light);
+        --shadow: var(--shadow-light);
+
+        @media (prefers-color-scheme: dark) {
+          --bg: var(--bg-dark);
+          --surface: var(--surface-dark);
+          --surface-alt: var(--surface-alt-dark);
+          --text: var(--text-dark);
+          --muted: var(--muted-dark);
+          --border: var(--border-dark);
+          --accent: var(--accent-dark);
+          --accent-fg: var(--accent-fg-dark);
+          --accent-soft: var(--accent-soft-dark);
+          --shadow: var(--shadow-dark);
+        }
+
+        @supports (color: light-dark(white, black)) {
+          --bg: light-dark(var(--bg-light), var(--bg-dark));
+          --surface: light-dark(var(--surface-light), var(--surface-dark));
+          --surface-alt: light-dark(var(--surface-alt-light), var(--surface-alt-dark));
+          --text: light-dark(var(--text-light), var(--text-dark));
+          --muted: light-dark(var(--muted-light), var(--muted-dark));
+          --border: light-dark(var(--border-light), var(--border-dark));
+          --accent: light-dark(var(--accent-light), var(--accent-dark));
+          --accent-fg: light-dark(var(--accent-fg-light), var(--accent-fg-dark));
+          --accent-soft: light-dark(var(--accent-soft-light), var(--accent-soft-dark));
+          --shadow: light-dark(var(--shadow-light), var(--shadow-dark));
+        }
+
+        --font-sans: "Plus Jakarta Sans", "PingFang SC", "Hiragino Sans GB", "Source Han Sans SC",
+          "Noto Sans SC", "Microsoft YaHei UI", -apple-system, BlinkMacSystemFont, sans-serif;
+        --font-code: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo,
           Consolas, monospace;
 
+        --text-brand: 1.125rem;
+        --text-heading: 1.375rem;
+        --text-body: 1rem;
+        --text-sm: 0.875rem;
+        --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
         color-scheme: light dark;
+        accent-color: var(--accent);
       }
 
       :root:has(> head > meta[name="color-scheme"][content="dark"]) {
@@ -94,18 +152,36 @@ const faviconUrl = withBase('/favicon.svg');
       html,
       body {
         margin: 0;
-        height: 100%;
+        block-size: 100%;
         overflow: hidden;
         font-family: var(--font-sans);
+        font-size: var(--text-body);
         background: var(--bg);
         color: var(--text);
         -webkit-font-smoothing: antialiased;
       }
 
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      .sr-only {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+        border: 0;
+      }
+
       .app-shell {
         display: flex;
         flex-direction: column;
-        height: 100%;
+        block-size: 100%;
       }
 
       .hud-bar {
@@ -115,10 +191,10 @@ const faviconUrl = withBase('/favicon.svg');
         align-items: center;
         justify-content: space-between;
         gap: 0.65rem 1rem;
-        padding: 0.65rem 1.1rem;
-        background: color-mix(in srgb, var(--surface) 88%, transparent);
-        backdrop-filter: blur(12px);
-        border-bottom: 1px solid var(--border);
+        padding: 0.65rem 1.25rem;
+        background: color-mix(in srgb, var(--surface) 90%, transparent);
+        backdrop-filter: blur(14px);
+        border-block-end: 1px solid var(--border);
         z-index: 30;
       }
 
@@ -129,109 +205,121 @@ const faviconUrl = withBase('/favicon.svg');
       }
 
       .brand-group img {
-        width: 1.75rem;
-        height: 1.75rem;
-        border-radius: 0.45rem;
+        inline-size: 1.75rem;
+        block-size: 1.75rem;
+        border-radius: 0.42rem;
       }
 
       .brand-title {
-        font-weight: 700;
-        font-size: 0.96rem;
+        font-weight: 800;
+        font-size: var(--text-brand);
+        letter-spacing: -0.025em;
         color: var(--text);
         text-decoration: none;
       }
 
-      .engine-pill {
-        font-family: var(--font-mono);
-        font-size: 0.74rem;
-        padding: 0.16rem 0.55rem;
-        border-radius: 999px;
-        border: 1px solid var(--border);
-        background: var(--surface-alt);
-        color: var(--accent);
+      .engine-note {
+        font-size: var(--text-sm);
+        color: var(--muted);
+        padding-inline-start: 0.55rem;
+        border-inline-start: 1px solid var(--border);
       }
 
-      .search-group {
+      .filter-group {
         display: flex;
         align-items: center;
         gap: 0.5rem;
         flex: 1;
-        min-width: 13rem;
-        max-width: 34rem;
+        min-inline-size: 14rem;
+        max-inline-size: 32rem;
       }
 
-      .search-box {
-        flex: 1;
-        min-width: 0;
-        padding: 0.42rem 0.75rem;
-        border-radius: 0.55rem;
+      .search-box,
+      .tag-select {
+        min-block-size: 2.15rem;
+        padding: 0.35rem 0.7rem;
+        border-radius: 0.375rem;
         border: 1px solid var(--border);
         background: var(--bg);
         color: var(--text);
         font: inherit;
-        font-size: 0.84rem;
+        font-size: var(--text-sm);
+        transition: border-color 160ms var(--ease-out);
+      }
+
+      .search-box {
+        flex: 1;
+        min-inline-size: 0;
+      }
+
+      .search-box:focus,
+      .tag-select:focus {
         outline: none;
-      }
-
-      .search-box:focus {
         border-color: var(--accent);
-      }
-
-      .tag-row {
-        display: flex;
-        align-items: center;
-        gap: 0.35rem;
-        overflow-x: auto;
-        white-space: nowrap;
       }
 
       .hud-controls {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
-        gap: 0.45rem;
+        gap: 0.4rem;
       }
 
       .segmented {
         display: inline-flex;
+        flex-shrink: 0;
         padding: 0.15rem;
-        border-radius: 0.55rem;
+        border-radius: 0.42rem;
         border: 1px solid var(--border);
         background: var(--bg);
       }
 
       .seg-btn,
       .hud-btn,
-      .chip-btn {
-        border: 0;
+      .read-btn {
         font: inherit;
-        font-size: 0.78rem;
+        font-size: var(--text-sm);
+        white-space: nowrap;
+        flex-shrink: 0;
         cursor: pointer;
       }
 
       .seg-btn {
-        padding: 0.3rem 0.62rem;
-        border-radius: 0.42rem;
+        border: 0;
+        min-block-size: 1.85rem;
+        padding: 0.22rem 0.65rem;
+        border-radius: 0.3rem;
         background: transparent;
         color: var(--muted);
         font-weight: 500;
+        transition:
+          background-color 150ms var(--ease-out),
+          color 150ms var(--ease-out);
       }
 
       .seg-btn.is-active {
         background: var(--accent);
         color: var(--accent-fg);
+        font-weight: 600;
       }
 
       .hud-btn {
         display: inline-flex;
         align-items: center;
+        justify-content: center;
         gap: 0.3rem;
-        padding: 0.38rem 0.68rem;
-        border-radius: 0.55rem;
+        min-inline-size: 2.15rem;
+        min-block-size: 2.15rem;
+        padding: 0.3rem 0.7rem;
+        border-radius: 0.375rem;
         border: 1px solid var(--border);
         background: var(--bg);
         color: var(--text);
         text-decoration: none;
         font-weight: 500;
+        transition:
+          border-color 160ms var(--ease-out),
+          color 160ms var(--ease-out);
       }
 
       .hud-btn:hover {
@@ -239,38 +327,64 @@ const faviconUrl = withBase('/favicon.svg');
         color: var(--accent);
       }
 
-      .chip-btn {
-        padding: 0.24rem 0.62rem;
-        border-radius: 999px;
-        border: 1px solid var(--border);
-        background: var(--bg);
-        color: var(--muted);
+      .theme-toggle .theme-option-light {
+        display: none;
       }
 
-      .chip-btn.is-active {
-        background: var(--accent);
-        color: var(--accent-fg);
-        border-color: var(--accent);
+      .theme-toggle .theme-option-dark {
+        display: inline-flex;
+        align-items: center;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-toggle .theme-option-dark {
+          display: none;
+        }
+        :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-toggle .theme-option-light {
+          display: inline-flex;
+          align-items: center;
+        }
+      }
+
+      :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-toggle .theme-option-dark {
+        display: none;
+      }
+
+      :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-toggle .theme-option-light {
+        display: inline-flex;
+        align-items: center;
+      }
+
+      :root:has(> head > meta[name="color-scheme"][content="light"]) .theme-toggle .theme-option-dark {
+        display: inline-flex;
+        align-items: center;
+      }
+
+      :root:has(> head > meta[name="color-scheme"][content="light"]) .theme-toggle .theme-option-light {
+        display: none;
       }
 
       .stage-wrap {
         position: relative;
         flex: 1;
-        min-height: 0;
+        min-block-size: 0;
         overflow: hidden;
         touch-action: none;
         user-select: none;
       }
 
       #spatial-canvas {
+        position: relative;
+        z-index: 1;
         display: block;
-        width: 100%;
-        height: 100%;
+        inline-size: 100%;
+        block-size: 100%;
       }
 
       .drawable-layer {
         position: absolute;
         inset: 0;
+        z-index: 10;
         pointer-events: none;
         overflow: hidden;
       }
@@ -281,11 +395,11 @@ const faviconUrl = withBase('/favicon.svg');
 
       .canvas-card {
         position: absolute;
-        top: 0;
-        left: 0;
-        width: 344px;
-        padding: 1.05rem 1.15rem;
-        border-radius: 1rem;
+        inset-block-start: 0;
+        inset-inline-start: 0;
+        inline-size: 352px;
+        padding: 1.15rem 1.25rem;
+        border-radius: 0.625rem;
         border: 1px solid var(--border);
         background: var(--surface);
         box-shadow: var(--shadow);
@@ -296,10 +410,24 @@ const faviconUrl = withBase('/favicon.svg');
       }
 
       @media (max-width: 640px) {
-        .canvas-card {
-          width: 288px;
+        .hud-bar {
+          padding: 0.55rem 0.85rem;
+          gap: 0.5rem;
         }
-        .tag-row {
+        .filter-group {
+          min-inline-size: 10rem;
+        }
+        .hud-controls {
+          inline-size: 100%;
+          overflow-x: auto;
+          flex-wrap: nowrap;
+        }
+        .canvas-card {
+          inline-size: 292px;
+        }
+        .engine-note,
+        .tag-select,
+        #hud-toggle-btn {
           display: none;
         }
       }
@@ -309,10 +437,11 @@ const faviconUrl = withBase('/favicon.svg');
         align-items: center;
         justify-content: space-between;
         gap: 0.5rem;
-        padding-bottom: 0.6rem;
-        margin-bottom: 0.65rem;
-        border-bottom: 1px solid var(--border);
-        font-size: 0.76rem;
+        padding-block-end: 0.6rem;
+        margin-block-end: 0.7rem;
+        border-block-end: 1px solid var(--border);
+        font-size: var(--text-sm);
+        font-variant-numeric: tabular-nums;
         color: var(--muted);
         cursor: grab;
       }
@@ -321,25 +450,24 @@ const faviconUrl = withBase('/favicon.svg');
         cursor: grabbing;
       }
 
-      .cat-badge {
-        padding: 0.12rem 0.5rem;
-        border-radius: 0.35rem;
-        background: var(--accent-soft);
+      .card-cat {
         color: var(--accent);
-        font-weight: 600;
+        font-weight: 650;
       }
 
       .card-title {
         margin: 0 0 0.45rem;
-        font-size: 1.05rem;
-        line-height: 1.38;
+        font-size: var(--text-heading);
+        font-weight: 750;
+        line-height: 1.3;
+        letter-spacing: -0.02em;
         color: var(--text);
       }
 
       .card-desc {
-        margin: 0 0 0.85rem;
-        font-size: 0.84rem;
-        line-height: 1.6;
+        margin: 0 0 0.9rem;
+        font-size: var(--text-body);
+        line-height: 1.65;
         color: var(--muted);
         display: -webkit-box;
         -webkit-line-clamp: 3;
@@ -351,94 +479,106 @@ const faviconUrl = withBase('/favicon.svg');
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 0.5rem;
+        gap: 0.6rem;
       }
 
       .card-tags {
         display: flex;
         flex-wrap: wrap;
-        gap: 0.3rem;
+        gap: 0.45rem;
       }
 
-      .mini-tag {
-        padding: 0.14rem 0.48rem;
-        border-radius: 999px;
-        border: 1px solid var(--border);
-        background: var(--surface-alt);
+      .tag-trigger {
+        padding: 0;
+        border: 0;
+        background: transparent;
         color: var(--muted);
-        font-size: 0.74rem;
+        font: inherit;
+        font-size: var(--text-sm);
         cursor: pointer;
+        transition: color 150ms var(--ease-out);
       }
 
-      .mini-tag:hover {
-        border-color: var(--accent);
+      .tag-trigger:hover {
         color: var(--accent);
+        text-decoration: underline;
       }
 
       .read-btn {
         flex-shrink: 0;
-        padding: 0.32rem 0.72rem;
+        min-block-size: 2rem;
+        padding: 0.25rem 0.75rem;
         border: 0;
-        border-radius: 0.5rem;
+        border-radius: 0.375rem;
         background: var(--accent);
         color: var(--accent-fg);
-        font: inherit;
-        font-size: 0.78rem;
         font-weight: 600;
-        cursor: pointer;
+        transition: opacity 150ms var(--ease-out);
       }
 
-      .telemetry-pill {
+      .read-btn:hover {
+        opacity: 0.9;
+      }
+
+      .status-bar {
         position: absolute;
-        left: 0.85rem;
-        bottom: 0.85rem;
+        inset-inline-start: 1rem;
+        inset-block-end: 1rem;
         z-index: 20;
         display: flex;
         align-items: center;
         gap: 0.75rem;
-        padding: 0.42rem 0.8rem;
-        border-radius: 0.65rem;
+        padding: 0.4rem 0.85rem;
+        border-radius: 0.375rem;
         border: 1px solid var(--border);
-        background: color-mix(in srgb, var(--surface) 90%, transparent);
+        background: color-mix(in srgb, var(--surface) 92%, transparent);
         backdrop-filter: blur(10px);
-        font-size: 0.78rem;
+        font-size: var(--text-sm);
+        font-variant-numeric: tabular-nums;
         color: var(--muted);
       }
 
       .inspector-box {
         position: absolute;
-        right: 0.85rem;
-        bottom: 0.85rem;
+        inset-inline-end: 1rem;
+        inset-block-end: 1rem;
         z-index: 20;
-        width: min(20rem, calc(100% - 1.7rem));
-        padding: 0.85rem 0.95rem;
-        border-radius: 0.85rem;
+        inline-size: min(20rem, calc(100% - 2rem));
+        padding: 0.85rem 1rem;
+        border-radius: 0.5rem;
         border: 1px solid var(--border);
-        background: color-mix(in srgb, var(--surface) 94%, transparent);
+        background: color-mix(in srgb, var(--surface) 95%, transparent);
         backdrop-filter: blur(10px);
         box-shadow: var(--shadow);
-        font-size: 0.76rem;
+        font-size: var(--text-sm);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .inspector-head {
+        display: flex;
+        justify-content: space-between;
+        font-weight: 700;
+        padding-block-end: 0.45rem;
+        border-block-end: 1px solid var(--border);
       }
 
       .inspector-row {
         display: flex;
         justify-content: space-between;
-        margin-top: 0.35rem;
-        font-family: var(--font-mono);
+        margin-block-start: 0.38rem;
         color: var(--muted);
       }
 
       .reader-panel {
         position: absolute;
-        top: 0;
-        right: 0;
-        bottom: 0;
+        inset-block: 0;
+        inset-inline-end: 0;
         z-index: 45;
-        width: min(100%, 36rem);
+        inline-size: min(100%, 38rem);
         display: flex;
         flex-direction: column;
         background: var(--surface);
-        border-left: 1px solid var(--border);
+        border-inline-start: 1px solid var(--border);
         box-shadow: var(--shadow);
       }
 
@@ -452,45 +592,74 @@ const faviconUrl = withBase('/favicon.svg');
         align-items: center;
         justify-content: space-between;
         gap: 0.5rem;
-        padding: 0.8rem 1.25rem;
-        border-bottom: 1px solid var(--border);
+        padding: 0.85rem 1.35rem;
+        border-block-end: 1px solid var(--border);
+      }
+
+      .reader-meta {
+        font-size: var(--text-sm);
+        font-variant-numeric: tabular-nums;
+        color: var(--muted);
       }
 
       .reader-scroll {
         flex: 1;
         overflow-y: auto;
-        padding: 1.5rem 1.65rem 2.5rem;
+        padding: 1.65rem 1.8rem 2.75rem;
         user-select: text;
       }
 
+      .reader-heading {
+        margin: 0 0 0.55rem;
+        font-size: var(--text-heading);
+        font-weight: 800;
+        line-height: 1.28;
+      }
+
+      .reader-summary {
+        margin: 0 0 1.35rem;
+        padding-block-end: 1.1rem;
+        border-block-end: 1px solid var(--border);
+        color: var(--muted);
+        font-size: var(--text-body);
+      }
+
       .reader-prose {
-        font-size: 0.96rem;
+        font-size: var(--text-body);
         line-height: 1.82;
       }
 
-      .reader-prose h2,
+      .reader-prose h1,
+      .reader-prose h2 {
+        margin-block: 1.75rem 0.65rem;
+        font-size: var(--text-heading);
+      }
+
       .reader-prose h3 {
-        margin-top: 1.6rem;
-        margin-bottom: 0.6rem;
+        margin-block: 1.35rem 0.5rem;
+        font-size: var(--text-body);
+        font-weight: 700;
       }
 
       .reader-prose pre {
-        padding: 0.85rem 1rem;
-        border-radius: 0.6rem;
+        padding: 0.9rem 1.05rem;
+        border-radius: 0.5rem;
         overflow-x: auto;
         border: 1px solid var(--border);
+        font-family: var(--font-code);
+        font-size: var(--text-sm);
       }
 
       .reader-prose code {
-        font-family: var(--font-mono);
-        font-size: 0.86em;
+        font-family: var(--font-code);
+        font-size: var(--text-sm);
       }
 
       .reader-prose blockquote {
-        margin: 1.1rem 0;
-        padding: 0.65rem 1rem;
-        border-left: 3px solid var(--accent);
-        background: var(--surface-alt);
+        margin: 1.2rem 0;
+        padding: 0.6rem 0 0.6rem 1rem;
+        border-inline-start: 2px solid var(--accent);
+        color: var(--muted);
       }
     </style>
   </head>
@@ -498,31 +667,47 @@ const faviconUrl = withBase('/favicon.svg');
     <div class="app-shell">
       <header class="hud-bar">
         <div class="brand-group">
-          <img src={faviconUrl} alt="" />
-          <a class="brand-title" href={classicHomeUrl}>{SITE.title}</a>
-          <span id="engine-pill" class="engine-pill">HTML-in-Canvas</span>
+          <img src={faviconUrl} alt="" width="28" height="28" />
+          <a class="brand-title" href={classicHomeUrl}>{SITE.subtitle}</a>
+          <span id="engine-note" class="engine-note">空间画布</span>
         </div>
 
-        <div class="search-group">
+        <div class="filter-group">
+          <label for="search-box" class="sr-only">搜索画布中的文章</label>
           <input
             id="search-box"
             class="search-box"
             type="search"
-            placeholder="在空间画布中搜索文章、标签或正文…"
-            aria-label="搜索画布中的文章"
+            placeholder="检索画布中的标题、标签或正文…"
           />
-          <div id="tag-row" class="tag-row"></div>
+          <label for="tag-select" class="sr-only">按标签筛选节点</label>
+          <select id="tag-select" class="tag-select"></select>
         </div>
 
         <div class="hud-controls">
           <div class="segmented" role="group" aria-label="空间排布模式">
             <button type="button" class="seg-btn is-active" data-layout="constellation">星图</button>
             <button type="button" class="seg-btn" data-layout="editorial">刊物</button>
-            <button type="button" class="seg-btn" data-layout="timeline">时间轴</button>
+            <button type="button" class="seg-btn" data-layout="timeline">编年</button>
           </div>
           <button type="button" id="reset-btn" class="hud-btn">归位</button>
-          <button type="button" id="hud-toggle-btn" class="hud-btn">HUD</button>
-          <a class="hud-btn" href={classicHomeUrl}>经典界面 →</a>
+          <button type="button" id="hud-toggle-btn" class="hud-btn">管线</button>
+          <button type="button" id="canvas-theme-btn" class="hud-btn theme-toggle" title="切换深浅色主题">
+            <span class="theme-option-dark">
+              <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
+              </svg>
+              <span class="sr-only">切换为深色主题</span>
+            </span>
+            <span class="theme-option-light">
+              <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+              </svg>
+              <span class="sr-only">切换为浅色主题</span>
+            </span>
+          </button>
+          <a class="hud-btn" href={classicHomeUrl}>刊物列表 →</a>
         </div>
       </header>
 
@@ -534,15 +719,15 @@ const faviconUrl = withBase('/favicon.svg');
         ></canvas>
         <div id="drawable-layer" class="drawable-layer"></div>
 
-        <div class="telemetry-pill">
-          <span>拖拽空白平移 · 滚轮缩放 · 拖动卡片自由排布</span>
-          <strong id="zoom-text" style="font-family: var(--font-mono); color: var(--text);">100%</strong>
+        <div class="status-bar">
+          <span>拖拽空白平移 · 滚轮缩放 · 按住卡片顶栏排布</span>
+          <strong id="zoom-text" style="color: var(--text);">100%</strong>
         </div>
 
         <aside id="inspector-box" class="inspector-box" hidden>
-          <div style="display:flex;justify-content:space-between;font-weight:700;padding-bottom:0.4rem;border-bottom:1px solid var(--border);">
-            <span>HTML-in-Canvas 管线</span>
-            <span id="fps-text" style="color:var(--accent);font-family:var(--font-mono);">60 fps</span>
+          <div class="inspector-head">
+            <span>渲染管线</span>
+            <span id="fps-text" style="color: var(--accent);">60 fps</span>
           </div>
           <div class="inspector-row"><span>Canvas 属性</span><span>content="drawable"</span></div>
           <div class="inspector-row"><span>绘制接口</span><span id="api-mode">检测中</span></div>
@@ -552,15 +737,15 @@ const faviconUrl = withBase('/favicon.svg');
 
         <section id="reader-panel" class="reader-panel" hidden aria-label="文章阅读面板">
           <div class="reader-top">
-            <span id="reader-meta" style="font-size:0.78rem;color:var(--muted);font-family:var(--font-mono);"></span>
-            <div style="display:flex;gap:0.45rem;">
+            <span id="reader-meta" class="reader-meta"></span>
+            <div style="display: flex; gap: 0.45rem;">
               <a id="reader-permalink" class="hud-btn" href={classicHomeUrl}>独立页打开</a>
-              <button type="button" id="reader-close" class="read-btn">返回画布</button>
+              <button type="button" id="reader-close" class="read-btn">收起阅读</button>
             </div>
           </div>
           <div class="reader-scroll">
-            <h1 id="reader-heading" style="margin:0 0 0.5rem;font-size:1.45rem;line-height:1.32;"></h1>
-            <p id="reader-summary" style="margin:0 0 1.2rem;padding-bottom:1rem;border-bottom:1px solid var(--border);color:var(--muted);font-size:0.88rem;"></p>
+            <h1 id="reader-heading" class="reader-heading"></h1>
+            <p id="reader-summary" class="reader-summary"></p>
             <div id="reader-content" class="reader-prose"></div>
           </div>
         </section>
@@ -578,11 +763,11 @@ const faviconUrl = withBase('/favicon.svg');
       const canvas = document.getElementById('spatial-canvas');
       const ctx = canvas.getContext('2d');
       const layer = document.getElementById('drawable-layer');
-      const enginePill = document.getElementById('engine-pill');
+      const engineNote = document.getElementById('engine-note');
       const apiMode = document.getElementById('api-mode');
       const matrixMode = document.getElementById('matrix-mode');
       const searchBox = document.getElementById('search-box');
-      const tagRow = document.getElementById('tag-row');
+      const tagSelect = document.getElementById('tag-select');
       const zoomText = document.getElementById('zoom-text');
       const fpsText = document.getElementById('fps-text');
       const inspectorBox = document.getElementById('inspector-box');
@@ -593,6 +778,39 @@ const faviconUrl = withBase('/favicon.svg');
       const readerSummary = document.getElementById('reader-summary');
       const readerContent = document.getElementById('reader-content');
       const readerPermalink = document.getElementById('reader-permalink');
+
+      const metaColorScheme = document.querySelector('meta[name="color-scheme"]');
+      const darkMql = window.matchMedia('(prefers-color-scheme: dark)');
+      const reducedMotionMql = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let prefersDark = darkMql.matches;
+      let prefersReducedMotion = reducedMotionMql.matches;
+
+      darkMql.addEventListener('change', (e) => {
+        prefersDark = e.matches;
+      });
+      reducedMotionMql.addEventListener('change', (e) => {
+        prefersReducedMotion = e.matches;
+      });
+
+      function isDarkActive() {
+        const content = metaColorScheme ? metaColorScheme.content : 'light dark';
+        if (content === 'dark') return true;
+        if (content === 'light') return false;
+        return prefersDark;
+      }
+
+      document.getElementById('canvas-theme-btn')?.addEventListener('click', () => {
+        const current = isDarkActive() ? 'dark' : 'light';
+        const target = current === 'dark' ? 'light' : 'dark';
+        const system = prefersDark ? 'dark' : 'light';
+        try {
+          if (target === system) localStorage.removeItem('color-scheme');
+          else localStorage.setItem('color-scheme', target);
+        } catch {}
+        if (metaColorScheme) {
+          metaColorScheme.content = target === system ? 'light dark' : target;
+        }
+      });
 
       const hasDrawElement =
         typeof CanvasRenderingContext2D !== 'undefined' &&
@@ -608,13 +826,13 @@ const faviconUrl = withBase('/favicon.svg');
       if (nativeHic) {
         canvas.appendChild(layer);
         document.body.classList.add('native-hic-active');
-        enginePill.textContent = 'HTML-in-Canvas · Native';
+        engineNote.textContent = '空间画布 · 原生渲染';
         apiMode.textContent = 'ctx.drawElementImage()';
         matrixMode.textContent = hasGetTransform ? 'getElementTransform()' : 'DOMMatrix';
       } else {
-        enginePill.textContent = 'HTML-in-Canvas · Composite';
-        apiMode.textContent = 'Canvas2D + Live Subtree';
-        matrixMode.textContent = 'Shared DOMMatrix 1:1';
+        engineNote.textContent = '空间画布 · 复合层';
+        apiMode.textContent = 'Canvas2D + DOM 层';
+        matrixMode.textContent = 'DOMMatrix 同步';
       }
 
       const camera = { x: 0, y: 0, tx: 0, ty: 0, zoom: 1, tzoom: 1 };
@@ -630,12 +848,12 @@ const faviconUrl = withBase('/favicon.svg');
           : [
               {
                 id: '__empty__',
-                title: '空间画布已就绪（暂无已发布文章）',
+                title: '空间画布已就绪',
                 description:
-                  '当你在 src/content/posts/ 中同步 Markdown 文章后，这里会自动将每篇文章渲染为 HTML-in-Canvas 可拖拽节点并生成共享标签连线。',
+                  '在 src/content/posts/ 中新增 Markdown 文稿并构建后，每篇文章将在此生成可拖拽节点与共享标签连线。',
                 date: new Date().toISOString().slice(0, 10),
                 category: '提示',
-                tags: ['HTML-in-Canvas'],
+                tags: ['空间画布'],
                 readingMinutes: 1,
                 wordCount: 0,
                 url: '/blog/',
@@ -649,18 +867,15 @@ const faviconUrl = withBase('/favicon.svg');
         el.setAttribute('drawable', '');
         el.className = 'canvas-card';
         const tagsHtml = (post.tags || [])
-          .map((t) => `<button type="button" class="mini-tag" data-tag="${t}">#${t}</button>`)
+          .map((t) => `<button type="button" class="tag-trigger" data-tag="${t}">#${t}</button>`)
           .join('');
         const actionBtnHtml = post.isEmptyPlaceholder
-          ? `<a class="hud-btn" href="/blog/">返回首页</a>`
+          ? `<a class="hud-btn" href="/blog/">返回列表</a>`
           : `<button type="button" class="read-btn" data-open="${post.id}">阅读 →</button>`;
         el.innerHTML = `
           <div class="card-handle">
-            <div style="display:flex;align-items:center;gap:0.45rem;">
-              <span class="cat-badge">${post.category}</span>
-              <time style="font-family:var(--font-mono);">${post.date}</time>
-            </div>
-            <span style="font-family:var(--font-mono);">⠿ ${post.readingMinutes}m</span>
+            <span><span class="card-cat">${post.category}</span> · <time>${post.date}</time></span>
+            <span>${post.readingMinutes} 分钟</span>
           </div>
           <h2 class="card-title">${post.title}</h2>
           <p class="card-desc">${post.description}</p>
@@ -677,30 +892,19 @@ const faviconUrl = withBase('/favicon.svg');
           y: 0,
           tx: i * 400,
           ty: 0,
-          w: 344,
+          w: 352,
           h: 215,
           matched: true,
-          hovered: false,
-          phase: i * 1.6,
         };
       });
 
       const tags = ['全部', ...Array.from(new Set(postsData.flatMap((p) => p.tags || [])))];
-      function renderTags() {
-        tagRow.innerHTML = tags
-          .map(
-            (t) =>
-              `<button type="button" class="chip-btn ${t === currentTag ? 'is-active' : ''}" data-filter="${t}">${t === '全部' ? '全部' : '#' + t}</button>`
-          )
-          .join('');
-      }
-      renderTags();
+      tagSelect.innerHTML = tags
+        .map((t) => `<option value="${t}">${t === '全部' ? '全部标签' : '#' + t}</option>`)
+        .join('');
 
-      tagRow.addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-filter]');
-        if (!btn) return;
-        currentTag = btn.dataset.filter;
-        renderTags();
+      tagSelect.addEventListener('change', () => {
+        currentTag = tagSelect.value;
         filterNodes();
       });
 
@@ -727,10 +931,10 @@ const faviconUrl = withBase('/favicon.svg');
         const w = stage.clientWidth || 900;
         const h = stage.clientHeight || 600;
         const mobile = w < 640;
-        const gap = mobile ? 320 : 410;
+        const gap = mobile ? 324 : 416;
 
         nodes.forEach((n, i) => {
-          n.w = n.el.offsetWidth || (mobile ? 288 : 344);
+          n.w = n.el.offsetWidth || (mobile ? 292 : 352);
           n.h = n.el.offsetHeight || 215;
           if (layout === 'constellation') {
             if (nodes.length <= 2) {
@@ -739,7 +943,7 @@ const faviconUrl = withBase('/favicon.svg');
                 n.ty = (i - (nodes.length - 1) / 2) * (n.h + 36) - n.h / 2;
               } else {
                 n.tx = (i - (nodes.length - 1) / 2) * gap - n.w / 2;
-                n.ty = -n.h / 2 + (i % 2 === 0 ? -22 : 24);
+                n.ty = -n.h / 2 + (i % 2 === 0 ? -18 : 20);
               }
             } else {
               const ang = (i / nodes.length) * Math.PI * 2 - Math.PI / 2;
@@ -786,8 +990,6 @@ const faviconUrl = withBase('/favicon.svg');
       let panOrigin = { x: 0, y: 0, cx: 0, cy: 0 };
 
       nodes.forEach((n) => {
-        n.el.addEventListener('pointerenter', () => (n.hovered = true));
-        n.el.addEventListener('pointerleave', () => (n.hovered = false));
         const handle = n.el.querySelector('.card-handle');
         handle.addEventListener('pointerdown', (e) => {
           e.stopPropagation();
@@ -809,7 +1011,7 @@ const faviconUrl = withBase('/favicon.svg');
           const tBtn = e.target.closest('[data-tag]');
           if (tBtn) {
             currentTag = tBtn.dataset.tag;
-            renderTags();
+            tagSelect.value = currentTag;
             filterNodes();
             return;
           }
@@ -821,6 +1023,10 @@ const faviconUrl = withBase('/favicon.svg');
             readerSummary.textContent = n.post.description;
             readerPermalink.href = n.post.url;
             readerContent.innerHTML = tpl ? tpl.innerHTML : '';
+            const firstH1 = readerContent.firstElementChild;
+            if (firstH1 && firstH1.tagName === 'H1' && firstH1.textContent.trim() === n.post.title.trim()) {
+              firstH1.remove();
+            }
             readerPanel.hidden = false;
           }
         });
@@ -833,8 +1039,10 @@ const faviconUrl = withBase('/favicon.svg');
         panning = true;
         stage.setPointerCapture(e.pointerId);
         panOrigin = { x: e.clientX, y: e.clientY, cx: camera.tx, cy: camera.ty };
-        const r = stage.getBoundingClientRect();
-        ripples.push({ x: e.clientX - r.left, y: e.clientY - r.top, rad: 6, a: 0.5 });
+        if (!prefersReducedMotion) {
+          const r = stage.getBoundingClientRect();
+          ripples.push({ x: e.clientX - r.left, y: e.clientY - r.top, rad: 6, a: 0.45 });
+        }
       });
 
       stage.addEventListener('pointermove', (e) => {
@@ -880,8 +1088,8 @@ const faviconUrl = withBase('/favicon.svg');
       function paintScene(now) {
         const w = stage.clientWidth;
         const h = stage.clientHeight;
-        const dark = matchMedia('(prefers-color-scheme: dark)').matches;
-        const accent = dark ? '#52d6de' : '#0b6e75';
+        const dark = isDarkActive();
+        const accent = dark ? '#5ce0e6' : '#0a666d';
 
         ctx.save();
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -890,7 +1098,7 @@ const faviconUrl = withBase('/favicon.svg');
         const step = 36 * camera.zoom;
         const ox = ((camera.x % step) + step) % step;
         const oy = ((camera.y % step) + step) % step;
-        ctx.fillStyle = dark ? 'rgba(231,240,241,0.11)' : 'rgba(21,32,34,0.11)';
+        ctx.fillStyle = dark ? 'rgba(231,240,240,0.1)' : 'rgba(17,28,30,0.1)';
         for (let x = ox; x < w; x += step) {
           for (let y = oy; y < h; y += step) {
             ctx.fillRect(x - 0.75, y - 0.75, 1.5, 1.5);
@@ -907,37 +1115,43 @@ const faviconUrl = withBase('/favicon.svg');
             const bx = camera.x + (b.x + b.w / 2) * camera.zoom;
             const by = camera.y + (b.y + b.h / 2) * camera.zoom;
             const cx = (ax + bx) / 2;
-            const cy = Math.min(ay, by) - 64 * camera.zoom;
+            const cy = Math.min(ay, by) - 56 * camera.zoom;
 
-            ctx.strokeStyle = shared.length > 0 ? (dark ? 'rgba(82,214,222,0.34)' : 'rgba(11,110,117,0.3)') : (dark ? 'rgba(231,240,241,0.1)' : 'rgba(21,32,34,0.1)');
-            ctx.lineWidth = shared.length > 0 ? 1.8 : 1;
+            ctx.strokeStyle =
+              shared.length > 0
+                ? dark
+                  ? 'rgba(92,224,230,0.34)'
+                  : 'rgba(10,102,109,0.28)'
+                : dark
+                  ? 'rgba(231,240,240,0.09)'
+                  : 'rgba(17,28,30,0.09)';
+            ctx.lineWidth = shared.length > 0 ? 1.6 : 1;
             ctx.beginPath();
             ctx.moveTo(ax, ay);
             ctx.quadraticCurveTo(cx, cy, bx, by);
             ctx.stroke();
 
-            if (shared.length > 0) {
-              const t = ((now * 0.00035 + i * 0.27) % 1 + 1) % 1;
+            if (shared.length > 0 && !prefersReducedMotion) {
+              const t = (((now * 0.00028 + i * 0.27) % 1) + 1) % 1;
               const px = (1 - t) * (1 - t) * ax + 2 * (1 - t) * t * cx + t * t * bx;
               const py = (1 - t) * (1 - t) * ay + 2 * (1 - t) * t * cy + t * t * by;
               ctx.fillStyle = accent;
               ctx.beginPath();
-              ctx.arc(px, py, 3.5, 0, Math.PI * 2);
+              ctx.arc(px, py, 3, 0, Math.PI * 2);
               ctx.fill();
             }
           }
         }
 
         nodes.forEach((n) => {
-          const fy = dragNode === n ? 0 : Math.sin(now * 0.0016 + n.phase) * 3.5;
           const sx = camera.x + n.x * camera.zoom;
-          const sy = camera.y + (n.y + fy) * camera.zoom;
-          const sc = camera.zoom * (n.matched ? 1 : 0.94);
+          const sy = camera.y + n.y * camera.zoom;
+          const sc = camera.zoom * (n.matched ? 1 : 0.95);
 
           const m = new DOMMatrix().translate(sx, sy).scale(sc, sc);
           if (nativeHic) {
             ctx.save();
-            ctx.globalAlpha = n.matched ? 1 : 0.34;
+            ctx.globalAlpha = n.matched ? 1 : 0.32;
             ctx.translate(sx, sy);
             ctx.scale(sc, sc);
             try {
@@ -970,8 +1184,8 @@ const faviconUrl = withBase('/favicon.svg');
 
         for (let i = ripples.length - 1; i >= 0; i--) {
           const rp = ripples[i];
-          rp.rad += 4;
-          rp.a *= 0.93;
+          rp.rad += 3.5;
+          rp.a *= 0.92;
           if (rp.a < 0.02) {
             ripples.splice(i, 1);
             continue;
@@ -994,15 +1208,16 @@ const faviconUrl = withBase('/favicon.svg');
       let frames = 0;
       let lastT = performance.now();
       function loop(now) {
-        camera.x += (camera.tx - camera.x) * 0.14;
-        camera.y += (camera.ty - camera.y) * 0.14;
-        camera.zoom += (camera.tzoom - camera.zoom) * 0.14;
+        const lerp = prefersReducedMotion ? 1 : 0.16;
+        camera.x += (camera.tx - camera.x) * lerp;
+        camera.y += (camera.ty - camera.y) * lerp;
+        camera.zoom += (camera.tzoom - camera.zoom) * lerp;
         zoomText.textContent = `${Math.round(camera.zoom * 100)}%`;
 
         nodes.forEach((n) => {
           if (dragNode !== n) {
-            n.x += (n.tx - n.x) * 0.12;
-            n.y += (n.ty - n.y) * 0.12;
+            n.x += (n.tx - n.x) * lerp;
+            n.y += (n.ty - n.y) * lerp;
           }
         });
 

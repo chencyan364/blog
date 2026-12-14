@@ -36,22 +36,22 @@ const hasToc = headings.some((h) => h.depth === 2 || h.depth === 3);
   ogType="article"
 >
   <div class:list={['article-layout', { 'has-toc': hasToc }]}>
-    <article class="article-card">
+    <article class="article-sheet">
       <nav class="breadcrumb" aria-label="面包屑导航">
         <a href={withBase('/')}>首页</a>
         <span aria-hidden="true">/</span>
-        <a href={withBase('/archive/')}>文章</a>
+        <a href={withBase('/archive/')}>归档</a>
         <span aria-hidden="true">/</span>
         <span>{post.data.category}</span>
       </nav>
 
       <header class="article-header">
-        <h1 class="article-title">{post.data.title}</h1>
+        <h1 class="article-title" id="article-primary-title">{post.data.title}</h1>
         <p class="article-summary">{post.data.description}</p>
 
         <div class="article-meta">
           <time datetime={post.data.pubDate.toISOString()}>
-            发布于 {formatDate(post.data.pubDate)}
+            {formatDate(post.data.pubDate)}
           </time>
           {post.data.updatedDate && (
             <time datetime={post.data.updatedDate.toISOString()}>
@@ -59,18 +59,17 @@ const hasToc = headings.some((h) => h.depth === 2 || h.depth === 3);
             </time>
           )}
           <span>约 {wordCount} 字</span>
-          <span>预计阅读 {readingMinutes} 分钟</span>
+          <span>阅读 {readingMinutes} 分钟</span>
+          {post.data.tags.length > 0 && (
+            <span class="tag-links">
+              {post.data.tags.map((tag) => (
+                <a class="tag-link" href={getTagUrl(tag)}>
+                  #{tag}
+                </a>
+              ))}
+            </span>
+          )}
         </div>
-
-        {post.data.tags.length > 0 && (
-          <div class="article-meta-tags">
-            {post.data.tags.map((tag) => (
-              <a class="tag-chip" href={getTagUrl(tag)}>
-                #{tag}
-              </a>
-            ))}
-          </div>
-        )}
       </header>
 
       <TableOfContents headings={headings} variant="mobile" />
@@ -82,7 +81,7 @@ const hasToc = headings.some((h) => h.depth === 2 || h.depth === 3);
       {(newerPost || olderPost) && (
         <nav class="post-neighbors" aria-label="相邻文章导航">
           {olderPost ? (
-            <a class="neighbor-card" href={getPostUrl(olderPost.id)}>
+            <a class="neighbor-link" href={getPostUrl(olderPost.id)}>
               <span class="neighbor-label">← 上一篇</span>
               <span class="neighbor-title">{olderPost.data.title}</span>
             </a>
@@ -91,7 +90,7 @@ const hasToc = headings.some((h) => h.depth === 2 || h.depth === 3);
           )}
 
           {newerPost && (
-            <a class="neighbor-card is-next" href={getPostUrl(newerPost.id)}>
+            <a class="neighbor-link is-next" href={getPostUrl(newerPost.id)}>
               <span class="neighbor-label">下一篇 →</span>
               <span class="neighbor-title">{newerPost.data.title}</span>
             </a>
@@ -118,12 +117,66 @@ const hasToc = headings.some((h) => h.depth === 2 || h.depth === 3);
       updateProgress();
     }
 
-    // 2. Enhance prose code blocks with language badge & copy button, wrap wide tables
+    // 2. Deduplicate identical leading Markdown H1, wrap tables, and enhance code blocks
     const prose = document.getElementById('article-prose');
+    const primaryTitle = document.getElementById('article-primary-title')?.textContent?.trim();
+
     if (prose) {
-      prose.querySelectorAll('pre.astro-code').forEach((pre) => {
+      const firstChild = prose.firstElementChild;
+      if (firstChild?.tagName === 'H1' && firstChild.textContent?.trim() === primaryTitle) {
+        firstChild.remove();
+      }
+
+      const timers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
+      let lastMessage = '';
+
+      function reportCopy(button: HTMLButtonElement, ok: boolean) {
+        const tip = button.nextElementSibling as HTMLElement | null;
+        const prevTimer = timers.get(button);
+        if (prevTimer) clearTimeout(prevTimer);
+        button.removeAttribute('data-copied');
+        button.removeAttribute('data-failed');
+
+        let message = ok ? '已复制' : '复制失败';
+        if (message === lastMessage) message += '\u00A0';
+        lastMessage = message;
+
+        if (tip) tip.textContent = '';
+        void button.offsetWidth;
+        button.setAttribute(ok ? 'data-copied' : 'data-failed', '');
+        if (tip) {
+          requestAnimationFrame(() => {
+            tip.textContent = message;
+          });
+        }
+
+        timers.set(
+          button,
+          setTimeout(() => {
+            button.removeAttribute('data-copied');
+            button.removeAttribute('data-failed');
+            if (tip) tip.textContent = '';
+          }, 1800)
+        );
+      }
+
+      async function copyTarget(button: HTMLButtonElement, target: HTMLElement) {
+        const text = target.innerText.trim();
+        if (!text) return;
+        try {
+          await navigator.clipboard.writeText(text);
+          reportCopy(button, true);
+        } catch {
+          reportCopy(button, false);
+        }
+      }
+
+      prose.querySelectorAll<HTMLElement>('pre.astro-code').forEach((pre, idx) => {
         if (pre.parentElement?.classList.contains('code-block-wrapper')) return;
         const lang = pre.getAttribute('data-language') || 'text';
+        const snippetId = pre.id || `code-snippet-${idx + 1}`;
+        pre.id = snippetId;
+
         const wrapper = document.createElement('div');
         wrapper.className = 'code-block-wrapper';
 
@@ -131,32 +184,53 @@ const hasToc = headings.some((h) => h.depth === 2 || h.depth === 3);
         toolbar.className = 'code-block-toolbar';
 
         const langLabel = document.createElement('span');
+        langLabel.className = 'code-lang-label';
         langLabel.textContent = lang;
+
+        const copyGroup = document.createElement('span');
+        copyGroup.className = 'copy-action-group';
 
         const copyBtn = document.createElement('button');
         copyBtn.type = 'button';
         copyBtn.className = 'copy-code-btn';
+        copyBtn.setAttribute('command', '--copy');
+        copyBtn.setAttribute('commandfor', snippetId);
         copyBtn.textContent = '复制';
-        copyBtn.addEventListener('click', async () => {
-          const code = pre.textContent ?? '';
-          try {
-            await navigator.clipboard.writeText(code);
-            copyBtn.textContent = '已复制';
-            setTimeout(() => {
-              copyBtn.textContent = '复制';
-            }, 1600);
-          } catch {
-            copyBtn.textContent = '复制失败';
-            setTimeout(() => {
-              copyBtn.textContent = '复制';
-            }, 1600);
-          }
-        });
 
-        toolbar.append(langLabel, copyBtn);
+        const liveTip = document.createElement('span');
+        liveTip.className = 'copy-tip';
+        liveTip.setAttribute('role', 'status');
+
+        copyGroup.append(copyBtn, liveTip);
+        toolbar.append(langLabel, copyGroup);
         pre.parentNode?.insertBefore(wrapper, pre);
         wrapper.append(toolbar, pre);
       });
+
+      if ('CommandEvent' in window) {
+        document.addEventListener(
+          'command',
+          (event: Event) => {
+            const cmdEvent = event as Event & { command?: string; source?: HTMLElement };
+            if (cmdEvent.command === '--copy' && cmdEvent.source instanceof HTMLButtonElement) {
+              const target = event.target instanceof HTMLElement ? event.target : null;
+              if (target) copyTarget(cmdEvent.source, target);
+            }
+          },
+          true
+        );
+      } else {
+        prose.addEventListener('click', (event) => {
+          if (event.defaultPrevented) return;
+          const button = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>(
+            'button[command="--copy"]'
+          );
+          if (!button) return;
+          const targetId = button.getAttribute('commandfor');
+          const target = targetId ? document.getElementById(targetId) : null;
+          if (target) copyTarget(button, target);
+        });
+      }
 
       prose.querySelectorAll('table').forEach((table) => {
         if (table.parentElement?.classList.contains('table-scroll')) return;

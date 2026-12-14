@@ -13,7 +13,7 @@ const filtered = headings.filter((h) => h.depth === 2 || h.depth === 3);
 {filtered.length > 0 && variant === 'mobile' && (
   <details class="toc-mobile">
     <summary>文章目录（{filtered.length} 节）</summary>
-    <ul class="toc-list" style="margin-block-start: 0.7rem;">
+    <ul class="toc-list" style="margin-block-start: 0.65rem;">
       {filtered.map((h) => (
         <li>
           <a class:list={['toc-link', `depth-${h.depth}`]} href={`#${h.slug}`}>

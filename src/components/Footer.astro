@@ -6,15 +6,18 @@ const year = new Date().getFullYear();
 
 <footer class="site-footer">
   <div class="footer-inner">
-    <div>
-      © {year} {SITE.title} · 静态生成 · Nginx 直接托管
+    <div class="footer-copy">
+      <span>© {year} {SITE.subtitle} · {SITE.title}</span>
+      <span class="footer-sep" aria-hidden="true">·</span>
+      <span>纯静态构建与直出托管</span>
     </div>
-    <nav class="footer-links" aria-label="页脚链接">
-      <a href={withBase('/')}>首页</a>
+    <nav class="footer-links" aria-label="页脚导航">
+      <a href={withBase('/')}>文章</a>
       <a href={withBase('/archive/')}>归档</a>
       <a href={withBase('/tags/')}>标签</a>
+      <a href={withBase('/canvas/')}>画布</a>
       <a href={withBase('/about/')}>关于</a>
-      <a href={withBase('/rss.xml')}>RSS 订阅</a>
+      <a href={withBase('/rss.xml')}>RSS</a>
     </nav>
   </div>
 </footer>
