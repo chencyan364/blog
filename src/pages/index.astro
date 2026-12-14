@@ -7,6 +7,12 @@ import { collectTags, getPostMeta, getPublishedPosts, getTagUrl } from '../utils
 const posts = await getPublishedPosts({ includePinnedSort: true });
 const tags = collectTags(posts);
 const totalWords = posts.reduce((sum, post) => sum + getPostMeta(post.body).wordCount, 0);
+const categories = Array.from(
+  posts.reduce((map, post) => {
+    map.set(post.data.category, (map.get(post.data.category) ?? 0) + 1);
+    return map;
+  }, new Map<string, number>())
+).sort((a, b) => b[1] - a[1]);
 ---
 
 <BaseLayout description={SITE.description}>
@@ -62,14 +68,12 @@ const totalWords = posts.reduce((sum, post) => sum + getPostMeta(post.body).word
       </section>
 
       <section class="widget">
-        <h2 class="widget-title">Cyanworld 站内</h2>
-        <ul class="eco-list">
-          {SITE.ecosystemLinks.map((item) => (
-            <li class="eco-item">
-              <a href={item.href}>
-                <span class="eco-name">{item.label}</span>
-                <span class="eco-desc">{item.description}</span>
-              </a>
+        <h2 class="widget-title">文章分类</h2>
+        <ul class="category-list">
+          {categories.map(([name, count]) => (
+            <li class="category-item">
+              <span>{name}</span>
+              <span class="tag-count">{count} 篇</span>
             </li>
           ))}
         </ul>

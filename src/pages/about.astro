@@ -3,7 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { SITE, withBase } from '../config/site';
 ---
 
-<BaseLayout title="关于" description="关于 Cyanworld Blog 的写作主题、纯静态架构与站内项目。">
+<BaseLayout title="关于" description="关于 Cyanworld Blog 的写作主题与纯静态架构。">
   <article class="article-card" style="max-inline-size: var(--article-max); margin-inline: auto;">
     <header class="article-header">
       <h1 class="article-title">关于 {SITE.title}</h1>
@@ -25,19 +25,11 @@ import { SITE, withBase } from '../config/site';
         <li><strong>写作低摩擦</strong>：新增一篇 <code>.md</code> 文件即可发布，内容完全归自己掌控。</li>
       </ul>
 
-      <h2>Cyanworld 站内其他项目</h2>
-      <ul>
-        {SITE.ecosystemLinks.map((item) => (
-          <li>
-            <a href={item.href}>{item.label}</a> — {item.description}
-          </li>
-        ))}
-      </ul>
-
-      <h2>订阅与联系</h2>
+      <h2>订阅与浏览</h2>
       <p>
-        你可以通过 <a href={withBase('/rss.xml')}>RSS Feed</a> 订阅最新文章，或回到
-        <a href={withBase('/')}>博客首页</a> 继续浏览。
+        你可以通过 <a href={withBase('/rss.xml')}>RSS Feed</a> 订阅最新文章，按
+        <a href={withBase('/archive/')}>年份归档</a> 或 <a href={withBase('/tags/')}>标签索引</a> 检索，
+        也可以回到 <a href={withBase('/')}>博客首页</a> 继续浏览。
       </p>
     </div>
   </article>

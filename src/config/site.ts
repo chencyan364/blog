@@ -12,11 +12,6 @@ export const SITE = {
     { label: '标签', href: '/tags/' },
     { label: '关于', href: '/about/' },
   ],
-  ecosystemLinks: [
-    { label: '个人简历', href: '/resume-v2/', description: '个人履历与项目展示' },
-    { label: '咖啡地图', href: '/coffee-map/', description: '探索与记录咖啡馆足迹' },
-    { label: '一日重启', href: '/fixlife/', description: '找回节奏的轻工具' },
-  ],
 } as const;
 
 /**

@@ -8,6 +8,7 @@ const rss = read('rss.xml');
 const sitemapIndex = read('sitemap-index.xml');
 const search = JSON.parse(read('search.json'));
 const home = read('index.html');
+const about = read('about/index.html');
 const post = read('posts/hello-cyanworld/index.html');
 const notFound = read('404.html');
 
@@ -28,6 +29,7 @@ const checks = {
   dialogClosedby: home.includes('closedby="any"'),
   colorSchemeMeta: home.includes('name="color-scheme" content="light dark"'),
   custom404BackHome: notFound.includes('href="/blog/"'),
+  blogOnlyNoExternalSiteLinks: !/(resume-v2|coffee-map|fixlife)/.test(home + about),
 };
 
 console.log(JSON.stringify(checks, null, 2));
@@ -38,4 +40,4 @@ if (failed.length > 0) {
   process.exit(1);
 }
 
-console.log('全部 16 项静态构建断言通过！');
+console.log(`全部 ${Object.keys(checks).length} 项静态构建断言通过！`);
