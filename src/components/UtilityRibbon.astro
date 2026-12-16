@@ -1,0 +1,159 @@
+---
+import { SITE } from '../config/site';
+
+interface Props {
+  totalArticles: number;
+  seasonLabel: string;
+}
+
+const { totalArticles, seasonLabel } = Astro.props;
+---
+
+<div class="border-b border-stone-200/70 dark:border-stone-800/80 bg-[#F4F2EC]/70 dark:bg-[#121618]/80">
+  <div class="max-w-[1200px] mx-auto px-5 sm:px-8 h-11 flex items-center justify-between gap-4 text-xs text-stone-600 dark:text-stone-400">
+    <div class="flex items-center gap-3 min-w-0">
+      <span class="font-mono-tabular tracking-wider text-stone-500 dark:text-stone-400 whitespace-nowrap shrink-0">
+        {SITE.volume} · {seasonLabel}
+      </span>
+      <span aria-hidden="true" class="text-stone-300 dark:text-stone-700 hidden sm:inline">
+        /
+      </span>
+      <span class="hidden sm:inline truncate text-stone-500 dark:text-stone-400">
+        {SITE.title} · 收录 {totalArticles} 篇随笔与有声朗读
+      </span>
+    </div>
+
+    <div class="flex items-center gap-3 sm:gap-5 shrink-0">
+      <a
+        id="ribbon-audio-indicator"
+        href="#audio-essay-player"
+        hidden
+        class="items-center gap-1.5 text-[#0E5A54] dark:text-[#4DB6AC] hover:underline whitespace-nowrap shrink-0"
+      >
+        <svg aria-hidden="true" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" />
+          <path d="M16 9a5 5 0 0 1 0 6" />
+          <path d="M19.364 18.364a9 9 0 0 0 0-12.728" />
+        </svg>
+        <span id="ribbon-audio-text" class="max-w-[180px] truncate"></span>
+      </a>
+
+      <button
+        type="button"
+        id="open-search-btn"
+        data-open-search
+        class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-md text-stone-600 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white hover:bg-stone-200/60 dark:hover:bg-stone-800/70 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0E5A54]"
+        aria-label="搜索文章，快捷键斜杠"
+      >
+        <svg aria-hidden="true" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <span>搜索</span>
+        <kbd class="hidden sm:inline-block font-mono-tabular text-[11px] text-stone-400 dark:text-stone-500">
+          /
+        </kbd>
+      </button>
+
+      <span aria-hidden="true" class="text-stone-300 dark:text-stone-700">·</span>
+
+      <button
+        type="button"
+        id="theme-toggle-btn"
+        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-stone-600 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white hover:bg-stone-200/60 dark:hover:bg-stone-800/70 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0E5A54]"
+        aria-label="切换深浅色模式"
+      >
+        <svg data-theme-sun aria-hidden="true" class="w-3.5 h-3.5 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2" /><path d="M12 20v2" />
+          <path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" />
+          <path d="M2 12h2" /><path d="M20 12h2" />
+          <path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" />
+        </svg>
+        <svg data-theme-moon aria-hidden="true" class="w-3.5 h-3.5 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+        </svg>
+        <span class="hidden dark:inline">浅色</span>
+        <span class="inline dark:hidden">深色</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const themeBtn = document.getElementById('theme-toggle-btn');
+  const metaColorScheme = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+  const darkMql = window.matchMedia('(prefers-color-scheme: dark)');
+
+  function applyTheme(isDark: boolean, persist: boolean) {
+    document.documentElement.classList.toggle('dark', isDark);
+    const systemDark = darkMql.matches;
+    if (themeBtn) {
+      themeBtn.setAttribute('aria-label', isDark ? '切换到浅色模式' : '切换到深色模式');
+    }
+    if (metaColorScheme) {
+      metaColorScheme.content = persist && isDark !== systemDark ? (isDark ? 'dark' : 'light') : 'light dark';
+    }
+    if (persist) {
+      try {
+        if (isDark === systemDark) {
+          localStorage.removeItem('color-scheme');
+          localStorage.removeItem('cyanworld_theme');
+        } else {
+          const val = isDark ? 'dark' : 'light';
+          localStorage.setItem('color-scheme', val);
+          localStorage.setItem('cyanworld_theme', val);
+        }
+      } catch {}
+    }
+  }
+
+  function readStoredTheme(): 'light' | 'dark' | null {
+    try {
+      const val = localStorage.getItem('color-scheme') || localStorage.getItem('cyanworld_theme');
+      return val === 'light' || val === 'dark' ? val : null;
+    } catch {
+      return null;
+    }
+  }
+
+  themeBtn?.addEventListener('click', () => {
+    const nextDark = !document.documentElement.classList.contains('dark');
+    applyTheme(nextDark, true);
+  });
+
+  darkMql.addEventListener('change', (e) => {
+    if (!readStoredTheme()) {
+      applyTheme(e.matches, false);
+    }
+  });
+
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'color-scheme' || e.key === 'cyanworld_theme' || e.key === null) {
+      const stored = readStoredTheme();
+      applyTheme(stored ? stored === 'dark' : darkMql.matches, false);
+    }
+  });
+
+  const initialDark = document.documentElement.classList.contains('dark');
+  if (themeBtn) {
+    themeBtn.setAttribute('aria-label', initialDark ? '切换到浅色模式' : '切换到深色模式');
+  }
+
+  // Listen for audio essay playback status updates from article page
+  window.addEventListener('cyanworld:audio-status', (event) => {
+    const detail = (event as CustomEvent<{ active: boolean; playing: boolean; title: string; href?: string }>).detail;
+    const indicator = document.getElementById('ribbon-audio-indicator') as HTMLAnchorElement | null;
+    const textEl = document.getElementById('ribbon-audio-text');
+    if (!indicator || !textEl) return;
+    if (!detail?.active) {
+      indicator.hidden = true;
+      indicator.classList.remove('md:inline-flex');
+      return;
+    }
+    if (detail.href) indicator.href = detail.href;
+    textEl.textContent = `${detail.playing ? '正在朗读：' : '已暂停：'}${detail.title}`;
+    indicator.hidden = false;
+    indicator.classList.add('md:inline-flex');
+  });
+</script>

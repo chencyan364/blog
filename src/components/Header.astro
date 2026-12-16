@@ -7,206 +7,147 @@ interface Props {
 
 const { currentPath } = Astro.props;
 
-function isCurrent(itemHref: string): boolean {
+function isCurrent(itemId: string, itemHref: string): boolean {
+  const normalized = currentPath.endsWith('/') ? currentPath : `${currentPath}/`;
   const target = withBase(itemHref);
-  const normalizedCurrent = currentPath.endsWith('/') ? currentPath : `${currentPath}/`;
-  if (itemHref === '/') {
-    return normalizedCurrent === target;
+  if (itemId === 'home') {
+    return normalized === target || normalized.startsWith(withBase('/posts/'));
   }
-  return normalizedCurrent.startsWith(target);
+  return normalized.startsWith(target);
 }
 ---
 
-<header class="site-header" id="site-header">
-  <div class="header-surface">
-    <div class="header-inner" id="header-inner">
-      <a class="site-brand" href={withBase('/')}>
-        <img class="brand-mark" src={withBase('/favicon.svg')} alt="" width="28" height="28" />
-        <span class="brand-wordmark">{SITE.subtitle}</span>
-        <span class="brand-latin">{SITE.title}</span>
-      </a>
+<header class="border-b border-stone-200/90 dark:border-stone-800/90 bg-[#F9F8F5] dark:bg-[#0D1011]">
+  <div class="max-w-[1200px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-8">
+    {/* Zone 1: Single-line Brand Wordmark */}
+    <a
+      href={withBase('/')}
+      class="font-display text-xl sm:text-[22px] font-semibold tracking-tight text-stone-900 dark:text-[#ECE9E1] hover:text-[#0E5A54] dark:hover:text-[#4DB6AC] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0E5A54]"
+    >
+      {SITE.subtitle}
+    </a>
 
-      <div class="header-right">
-        <nav class="site-nav" aria-label="主导航">
-          <button
-            class="menu-button"
-            id="menu-button"
-            type="button"
-            popovertarget="site-menu"
-            popovertargetaction="toggle"
-            aria-controls="site-menu"
+    {/* Zone 2: 5 concise single-line nav links */}
+    <nav
+      aria-label="主导航"
+      class="hidden md:flex items-center gap-7 text-sm font-medium text-stone-600 dark:text-stone-400"
+    >
+      {SITE.nav.map((item) => {
+        const active = isCurrent(item.id, item.href);
+        return (
+          <a
+            href={withBase(item.href)}
+            aria-current={active ? 'page' : undefined}
+            class:list={[
+              'relative py-1.5 whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0E5A54]',
+              active
+                ? 'text-stone-950 dark:text-[#ECE9E1]'
+                : 'hover:text-stone-900 dark:hover:text-stone-200',
+            ]}
           >
-            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-              <path d="M4 7h16M4 12h16M4 17h16" />
-            </svg>
-            <span>菜单</span>
-          </button>
+            {item.label}
+            <span
+              aria-hidden="true"
+              class:list={[
+                'absolute left-0 right-0 bottom-0 h-[1.5px] bg-[#0E5A54] dark:bg-[#4DB6AC] transition-opacity duration-150',
+                active ? 'opacity-100' : 'opacity-0',
+              ]}
+            />
+          </a>
+        );
+      })}
+    </nav>
 
-          <ul id="site-menu" class="site-menu" popover="auto">
-            {SITE.nav.map((item) => {
-              const active = isCurrent(item.href);
-              return (
-                <li>
-                  <a href={withBase(item.href)} aria-current={active ? 'page' : undefined}>
-                    {item.label}
-                  </a>
-                </li>
-              );
-            })}
-            <li>
-              <a href={withBase('/rss.xml')}>订阅</a>
-            </li>
-          </ul>
-        </nav>
+    {/* Zone 3: 1 primary action + mobile menu button */}
+    <div class="flex items-center gap-3 shrink-0">
+      <button
+        type="button"
+        data-open-subscribe
+        class="hidden md:inline-flex items-center justify-center px-4 py-2 text-xs font-medium tracking-wide text-[#F9F8F5] dark:text-[#0D1011] bg-[#0E5A54] dark:bg-[#4DB6AC] hover:bg-[#0B4742] dark:hover:bg-[#66C7BE] rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E5A54]"
+      >
+        订阅刊物
+      </button>
 
-        <div class="header-actions">
-          <button
-            type="button"
-            class="action-btn"
-            id="open-search-btn"
-            title="搜索文章 (快捷键 / 或 Ctrl+K)"
+      <button
+        type="button"
+        id="mobile-menu-toggle"
+        aria-expanded="false"
+        aria-controls="mobile-nav-drawer"
+        aria-label="打开导航菜单"
+        class="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg text-stone-700 dark:text-stone-300 hover:bg-stone-200/60 dark:hover:bg-stone-800/70 transition-colors cursor-pointer"
+      >
+        <svg data-icon-open aria-hidden="true" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="4" x2="20" y1="12" y2="12" />
+          <line x1="4" x2="20" y1="6" y2="6" />
+          <line x1="4" x2="20" y1="18" y2="18" />
+        </svg>
+        <svg data-icon-close aria-hidden="true" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 6 6 18" />
+          <path d="m6 6 12 12" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  {/* Mobile Drawer */}
+  <div
+    id="mobile-nav-drawer"
+    hidden
+    class="md:hidden border-t border-stone-200/80 dark:border-stone-800/80 px-5 py-4 space-y-2 bg-[#F9F8F5] dark:bg-[#0D1011]"
+  >
+    <nav aria-label="移动端导航" class="flex flex-col space-y-1">
+      {SITE.nav.map((item) => {
+        const active = isCurrent(item.id, item.href);
+        return (
+          <a
+            href={withBase(item.href)}
+            aria-current={active ? 'page' : undefined}
+            class:list={[
+              'text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors',
+              active
+                ? 'bg-stone-200/70 dark:bg-stone-800/70 text-[#0E5A54] dark:text-[#4DB6AC]'
+                : 'text-stone-700 dark:text-stone-300 hover:bg-stone-200/40 dark:hover:bg-stone-800/40',
+            ]}
           >
-            <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3.5-3.5" />
-            </svg>
-            <span>搜索</span>
-            <span class="shortcut-key" aria-hidden="true">/</span>
-          </button>
-
-          <button
-            type="button"
-            class="action-btn action-btn-icon theme-toggle"
-            id="theme-toggle-btn"
-            title="切换深浅色主题"
-          >
-            <span class="theme-option-dark">
-              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
-              </svg>
-              <span class="sr-only">切换为深色主题</span>
-            </span>
-            <span class="theme-option-light">
-              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="4" />
-                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-              </svg>
-              <span class="sr-only">切换为浅色主题</span>
-            </span>
-          </button>
-        </div>
-      </div>
+            {item.label}
+          </a>
+        );
+      })}
+    </nav>
+    <div class="pt-2 border-t border-stone-200/80 dark:border-stone-800/80">
+      <button
+        type="button"
+        data-open-subscribe
+        id="mobile-subscribe-btn"
+        class="w-full py-2.5 px-4 text-sm font-medium text-[#F9F8F5] dark:text-[#0D1011] bg-[#0E5A54] dark:bg-[#4DB6AC] rounded-lg cursor-pointer"
+      >
+        订阅刊物
+      </button>
     </div>
   </div>
 </header>
 
 <script>
-  // 1. Conditional Popover polyfill (navbar guide)
-  if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
-    import('@oddbird/popover-polyfill');
+  const toggleBtn = document.getElementById('mobile-menu-toggle');
+  const drawer = document.getElementById('mobile-nav-drawer');
+  const iconOpen = toggleBtn?.querySelector('[data-icon-open]');
+  const iconClose = toggleBtn?.querySelector('[data-icon-close]');
+  const mobileSubBtn = document.getElementById('mobile-subscribe-btn');
+
+  function setDrawerOpen(open: boolean) {
+    if (!toggleBtn || !drawer) return;
+    drawer.hidden = !open;
+    toggleBtn.setAttribute('aria-expanded', String(open));
+    toggleBtn.setAttribute('aria-label', open ? '关闭导航菜单' : '打开导航菜单');
+    iconOpen?.classList.toggle('hidden', open);
+    iconClose?.classList.toggle('hidden', !open);
   }
 
-  // 2. Single-tree responsive navbar measurement without hardcoded breakpoints
-  const header = document.getElementById('site-header');
-  const inner = document.getElementById('header-inner');
-  const menu = document.getElementById('site-menu');
-
-  if (header && inner && menu) {
-    let lastHeaderWidth = 0;
-    let isWide = false;
-
-    const updateNavLayout = (force = false) => {
-      const currentWidth = header.clientWidth;
-      if (!force && !isWide && currentWidth <= lastHeaderWidth) {
-        return;
-      }
-      lastHeaderWidth = currentWidth;
-
-      const wasOpen = !isWide && menu.matches(':popover-open');
-      header.classList.add('is-measuring');
-      menu.removeAttribute('popover');
-      header.classList.add('is-wide');
-
-      const fits = inner.scrollWidth <= inner.clientWidth + 1;
-      isWide = fits;
-
-      if (fits) {
-        header.classList.add('is-wide');
-        menu.removeAttribute('popover');
-      } else {
-        header.classList.remove('is-wide');
-        menu.setAttribute('popover', 'auto');
-        if (wasOpen && typeof menu.showPopover === 'function') {
-          try {
-            menu.showPopover();
-          } catch {}
-        }
-      }
-
-      requestAnimationFrame(() => {
-        header.classList.remove('is-measuring');
-      });
-    };
-
-    const ro = new ResizeObserver(() => updateNavLayout(false));
-    ro.observe(header);
-    ro.observe(menu);
-    updateNavLayout(true);
-
-    // 3. Ensure sticky header surface separation whenever scrolled past top edge
-    const syncStuck = () => {
-      header.classList.toggle('is-stuck', window.scrollY > 4);
-    };
-    window.addEventListener('scroll', syncStuck, { passive: true });
-    syncStuck();
-  }
-
-  // 4. Two-state Dark Mode Toggle (dark-mode-toggle guide)
-  const themeBtn = document.getElementById('theme-toggle-btn');
-  const metaColorScheme = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
-  const darkMql = window.matchMedia('(prefers-color-scheme: dark)');
-
-  function getSystemScheme(): 'light' | 'dark' {
-    return darkMql.matches ? 'dark' : 'light';
-  }
-
-  function getStoredScheme(): 'light' | 'dark' | null {
-    try {
-      const val = localStorage.getItem('color-scheme');
-      return val === 'light' || val === 'dark' ? val : null;
-    } catch {
-      return null;
-    }
-  }
-
-  function syncMetaFromStorage() {
-    if (!metaColorScheme) return;
-    const stored = getStoredScheme();
-    metaColorScheme.content = stored ?? 'light dark';
-  }
-
-  themeBtn?.addEventListener('click', () => {
-    const stored = getStoredScheme();
-    const system = getSystemScheme();
-    const currentRendered = stored ?? system;
-    const target: 'light' | 'dark' = currentRendered === 'dark' ? 'light' : 'dark';
-
-    try {
-      if (target === system) {
-        localStorage.removeItem('color-scheme');
-      } else {
-        localStorage.setItem('color-scheme', target);
-      }
-    } catch {}
-
-    if (metaColorScheme) {
-      metaColorScheme.content = target === system ? 'light dark' : target;
-    }
+  toggleBtn?.addEventListener('click', () => {
+    setDrawerOpen(drawer ? drawer.hidden : false);
   });
 
-  window.addEventListener('storage', (event) => {
-    if (event.key === 'color-scheme' || event.key === null) {
-      syncMetaFromStorage();
-    }
+  mobileSubBtn?.addEventListener('click', () => {
+    setDrawerOpen(false);
   });
 </script>

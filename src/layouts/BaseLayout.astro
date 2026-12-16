@@ -1,15 +1,20 @@
 ---
 import '../styles/global.css';
 import Header from '../components/Header.astro';
+import UtilityRibbon from '../components/UtilityRibbon.astro';
 import Footer from '../components/Footer.astro';
 import SearchDialog from '../components/SearchDialog.astro';
+import SubscribeDialog from '../components/SubscribeDialog.astro';
 import { SITE, toAbsoluteUrl, withBase } from '../config/site';
+import { formatSeasonLabel, getPublishedPosts } from '../utils/posts';
 
 interface Props {
   title?: string;
   description?: string;
   showReadingProgress?: boolean;
   ogType?: 'website' | 'article';
+  totalArticles?: number;
+  seasonLabel?: string;
 }
 
 const {
@@ -17,9 +22,19 @@ const {
   description = SITE.description,
   showReadingProgress = false,
   ogType = 'website',
+  totalArticles: passedTotal,
+  seasonLabel: passedSeason,
 } = Astro.props;
 
-const pageTitle = title ? `${title} · ${SITE.title}` : `${SITE.title} · ${SITE.subtitle}`;
+let totalArticles = passedTotal;
+let seasonLabel = passedSeason;
+if (totalArticles === undefined || seasonLabel === undefined) {
+  const posts = await getPublishedPosts();
+  totalArticles ??= posts.length;
+  seasonLabel ??= formatSeasonLabel(posts[0]?.data.pubDate);
+}
+
+const pageTitle = title ? `${title} | ${SITE.subtitle}` : `${SITE.subtitle} | ${SITE.title}`;
 const currentPath = Astro.url.pathname;
 const canonicalUrl = new URL(currentPath, SITE.siteUrl).toString();
 ---
@@ -32,9 +47,13 @@ const canonicalUrl = new URL(currentPath, SITE.siteUrl).toString();
     <meta name="color-scheme" content="light dark" />
     <script is:inline>
       try {
-        var s = localStorage.getItem('color-scheme');
-        if (s === 'light' || s === 'dark') {
-          document.querySelector('meta[name="color-scheme"]').content = s;
+        var saved = localStorage.getItem('color-scheme') || localStorage.getItem('cyanworld_theme');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var isDark = saved === 'dark' || (saved !== 'light' && prefersDark);
+        document.documentElement.classList.toggle('dark', isDark);
+        if (saved === 'light' || saved === 'dark') {
+          var meta = document.querySelector('meta[name="color-scheme"]');
+          if (meta) meta.setAttribute('content', saved);
         }
       } catch (e) {}
     </script>
@@ -46,31 +65,46 @@ const canonicalUrl = new URL(currentPath, SITE.siteUrl).toString();
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
     />
     <link
       rel="alternate"
       type="application/rss+xml"
-      title={`${SITE.title} RSS`}
+      title={`${SITE.subtitle} RSS`}
       href={toAbsoluteUrl('/rss.xml')}
     />
-    <meta property="og:site_name" content={SITE.title} />
+    <meta property="og:site_name" content={`${SITE.subtitle} | ${SITE.title}`} />
     <meta property="og:type" content={ogType} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
-  <body>
-    <a class="skip-link" href="#main-content">跳到正文</a>
-    {showReadingProgress && <div id="reading-progress" class="reading-progress"></div>}
-    <Header currentPath={currentPath} />
-    <main id="main-content" class="site-main">
-      <div class="container">
-        <slot />
+  <body class="antialiased selection:bg-[#0E5A54]/15 selection:text-[#0E5A54] dark:selection:bg-[#4DB6AC]/20 dark:selection:text-[#80CBC4]">
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#0E5A54] focus:text-[#F9F8F5] focus:text-sm"
+    >
+      跳到正文
+    </a>
+
+    {showReadingProgress && (
+      <div aria-hidden="true" class="reading-progress-track">
+        <div id="reading-progress" class="reading-progress-fill"></div>
       </div>
-    </main>
-    <Footer />
+    )}
+
+    <div class="min-h-screen flex flex-col bg-[#F9F8F5] dark:bg-[#0D1011] text-[#171A1C] dark:text-[#ECE9E1]">
+      <Header currentPath={currentPath} />
+      <UtilityRibbon totalArticles={totalArticles} seasonLabel={seasonLabel} />
+      <main id="main-content" class="flex-1">
+        <slot />
+      </main>
+      <Footer />
+    </div>
+
     <SearchDialog />
+    <SubscribeDialog />
   </body>
 </html>

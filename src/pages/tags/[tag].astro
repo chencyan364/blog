@@ -1,8 +1,14 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import PostCard from '../../components/PostCard.astro';
 import { withBase } from '../../config/site';
-import { collectTags, getPublishedPosts } from '../../utils/posts';
+import {
+  collectTags,
+  formatDate,
+  formatSeasonLabel,
+  getPostUrl,
+  getPublishedPosts,
+  getTagUrl,
+} from '../../utils/posts';
 
 export async function getStaticPaths() {
   const posts = await getPublishedPosts();
@@ -12,31 +18,96 @@ export async function getStaticPaths() {
     params: { tag },
     props: {
       tag,
+      allTags: tags,
+      totalArticles: posts.length,
+      seasonLabel: formatSeasonLabel(posts[0]?.data.pubDate),
       posts: posts.filter((post) => post.data.tags.includes(tag)),
     },
   }));
 }
 
-const { tag, posts } = Astro.props;
+const { tag, allTags, totalArticles, seasonLabel, posts } = Astro.props;
 ---
 
-<BaseLayout title={`标签：${tag}`} description={`Cyanworld Blog 中包含标签 #${tag} 的全部文章。`}>
-  <nav class="breadcrumb" aria-label="面包屑导航">
-    <a href={withBase('/')}>首页</a>
-    <span aria-hidden="true">/</span>
-    <a href={withBase('/tags/')}>标签</a>
-    <span aria-hidden="true">/</span>
-    <span aria-current="page">#{tag}</span>
-  </nav>
+<BaseLayout
+  title={`标签：#${tag}`}
+  description={`青境随笔中包含标签 #${tag} 的全部文章。`}
+  totalArticles={totalArticles}
+  seasonLabel={seasonLabel}
+>
+  <section class="max-w-[1200px] mx-auto px-5 sm:px-8 py-12">
+    <div class="pb-8 border-b border-stone-200 dark:border-stone-800">
+      <div class="flex items-center gap-2 text-xs font-mono-tabular text-stone-500 dark:text-stone-400">
+        <a href={withBase('/tags/')} class="hover:text-[#0E5A54] dark:hover:text-[#4DB6AC] transition-colors">
+          标签与专栏
+        </a>
+        <span aria-hidden="true">/</span>
+        <span class="text-[#0E5A54] dark:text-[#4DB6AC]">#{tag}</span>
+      </div>
+      <h1 class="mt-2 font-display text-3xl sm:text-4xl font-semibold text-stone-950 dark:text-[#ECE9E1]">
+        #{tag}
+      </h1>
+      <p class="mt-2 text-sm text-stone-600 dark:text-stone-400">
+        该主题下共收录 {posts.length} 篇随笔。
+      </p>
+    </div>
 
-  <header class="page-header">
-    <h1>#{tag}</h1>
-    <p>该主题下共收录 {posts.length} 篇文章。</p>
-  </header>
+    <div class="py-5 border-b border-stone-200 dark:border-stone-800">
+      <div class="inline-flex flex-wrap items-center gap-1 p-1 bg-stone-200/60 dark:bg-stone-900 rounded-lg">
+        <a
+          href={withBase('/tags/')}
+          class="px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200"
+        >
+          全部标签
+        </a>
+        {allTags.map((item) => (
+          <a
+            href={getTagUrl(item.tag)}
+            aria-current={item.tag === tag ? 'page' : undefined}
+            class:list={[
+              'px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap',
+              item.tag === tag
+                ? 'bg-white dark:bg-[#1B2123] text-[#0E5A54] dark:text-[#4DB6AC] shadow-xs'
+                : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200',
+            ]}
+          >
+            #{item.tag}
+          </a>
+        ))}
+      </div>
+    </div>
 
-  <div class="posts-ledger">
-    {posts.map((post) => (
-      <PostCard post={post} />
-    ))}
-  </div>
+    <div class="divide-y divide-stone-200/80 dark:divide-stone-800/80">
+      {posts.map((post) => (
+        <article class="py-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4 group">
+          <div class="max-w-2xl">
+            <div class="flex flex-wrap items-center gap-2 text-xs font-mono-tabular text-stone-500 dark:text-stone-400">
+              <span>{formatDate(post.data.pubDate)}</span>
+              <span aria-hidden="true">·</span>
+              <span>{post.data.category}</span>
+              <span aria-hidden="true">·</span>
+              <span>{post.data.tags.map((t) => `#${t}`).join(' · ')}</span>
+            </div>
+            <h2 class="mt-2 font-display text-xl font-semibold text-stone-900 dark:text-[#ECE9E1]">
+              <a href={getPostUrl(post.id)} class="group-hover:text-[#0E5A54] dark:group-hover:text-[#4DB6AC] transition-colors">
+                {post.data.title}
+              </a>
+            </h2>
+            <p class="mt-1.5 text-sm text-stone-600 dark:text-stone-400 leading-relaxed">
+              {post.data.description}
+            </p>
+          </div>
+          <a
+            href={getPostUrl(post.id)}
+            class="inline-flex items-center gap-1.5 text-sm font-medium text-[#0E5A54] dark:text-[#4DB6AC] hover:underline whitespace-nowrap shrink-0"
+          >
+            <span>阅读全文</span>
+            <svg aria-hidden="true" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
+            </svg>
+          </a>
+        </article>
+      ))}
+    </div>
+  </section>
 </BaseLayout>

@@ -6,36 +6,58 @@ const searchIndexUrl = withBase('/search.json');
 
 <dialog
   id="search-dialog"
-  class="search-dialog"
+  class="journal-dialog w-full h-full px-4 pt-16 sm:pt-24"
   closedby="any"
   aria-labelledby="search-dialog-title"
   data-index-url={searchIndexUrl}
 >
-  <div class="search-header">
-    <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="11" cy="11" r="7" />
-      <path d="m20 20-3.5-3.5" />
-    </svg>
-    <h2 id="search-dialog-title" class="sr-only">全站文章搜索</h2>
-    <label for="search-input" class="sr-only">搜索文章关键词</label>
-    <input
-      id="search-input"
-      class="search-input"
-      type="search"
-      placeholder="搜索文章标题、标签或正文关键词…"
-      autocomplete="off"
-      spellcheck="false"
-    />
-    <button type="button" id="search-close-btn" class="search-close-btn">关闭</button>
-  </div>
+  <div
+    id="search-dialog-panel"
+    class="mx-auto w-full max-w-2xl rounded-xl border border-stone-200 dark:border-stone-800 bg-[#F9F8F5] dark:bg-[#14181A] shadow-xl overflow-hidden"
+  >
+    <div class="flex items-center gap-3 px-5 py-4 border-b border-stone-200 dark:border-stone-800">
+      <svg aria-hidden="true" class="w-4 h-4 text-stone-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="11" cy="11" r="8" />
+        <path d="m21 21-4.3-4.3" />
+      </svg>
+      <h2 id="search-dialog-title" class="sr-only">搜索刊物文章</h2>
+      <label for="search-input" class="sr-only">搜索文章关键词</label>
+      <input
+        id="search-input"
+        type="text"
+        placeholder="搜索标题、关键词、清迈、咖啡或工具..."
+        autocomplete="off"
+        spellcheck="false"
+        class="w-full bg-transparent text-sm text-stone-900 dark:text-[#ECE9E1] placeholder:text-stone-400 focus:outline-none"
+      />
+      <button
+        type="button"
+        id="search-close-btn"
+        aria-label="关闭搜索"
+        class="p-1.5 rounded-md text-stone-500 hover:text-stone-900 dark:hover:text-white cursor-pointer"
+      >
+        <svg aria-hidden="true" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 6 6 18" />
+          <path d="m6 6 12 12" />
+        </svg>
+      </button>
+    </div>
 
-  <div id="search-results" class="search-results" role="listbox" aria-label="搜索结果">
-    <div class="search-status">输入关键词检索已发布文章</div>
-  </div>
+    <div
+      id="search-results"
+      role="listbox"
+      aria-label="搜索结果"
+      class="max-h-[380px] overflow-y-auto divide-y divide-stone-200/70 dark:divide-stone-800/70"
+    >
+      <div class="py-10 px-6 text-center text-sm text-stone-500 dark:text-stone-400">
+        正在准备检索索引…
+      </div>
+    </div>
 
-  <div class="search-footer">
-    <span>↑↓ 选择 · Enter 打开 · Esc 关闭</span>
-    <span>本地静态索引</span>
+    <div class="px-5 py-2.5 border-t border-stone-200/70 dark:border-stone-800/70 bg-[#F4F2EC]/60 dark:bg-[#121618]/60 flex items-center justify-between text-[11px] font-mono-tabular text-stone-500 dark:text-stone-400">
+      <span>↑↓ 选择 · Enter 打开 · Esc 关闭</span>
+      <span>本地静态索引</span>
+    </div>
   </div>
 </dialog>
 
@@ -51,7 +73,7 @@ const searchIndexUrl = withBase('/search.json');
   }
 
   const dialog = document.getElementById('search-dialog') as HTMLDialogElement | null;
-  const openBtn = document.getElementById('open-search-btn');
+  const panel = document.getElementById('search-dialog-panel');
   const closeBtn = document.getElementById('search-close-btn');
   const input = document.getElementById('search-input') as HTMLInputElement | null;
   const resultsEl = document.getElementById('search-results');
@@ -61,31 +83,25 @@ const searchIndexUrl = withBase('/search.json');
     let records: SearchRecord[] | null = null;
     let activeIdx = -1;
 
-    // Fallback for browsers without <dialog closedby="any"> support (e.g. Safari)
-    if (!('closedBy' in HTMLDialogElement.prototype)) {
-      dialog.addEventListener('click', (event) => {
-        if (event.target !== dialog) return;
-        const rect = dialog.getBoundingClientRect();
-        const isDialogContent =
-          rect.top <= event.clientY &&
-          event.clientY <= rect.top + rect.height &&
-          rect.left <= event.clientX &&
-          event.clientX <= rect.left + rect.width;
-        if (isDialogContent) return;
+    // Click outside panel closes dialog (handles both backdrop & Safari fallback)
+    dialog.addEventListener('click', (event) => {
+      if (panel && !panel.contains(event.target as Node)) {
         dialog.close();
-      });
-    }
+      }
+    });
 
     async function ensureIndex(): Promise<SearchRecord[]> {
       if (records) return records;
-      resultsEl!.innerHTML = '<div class="search-status">正在读取检索索引…</div>';
+      resultsEl!.innerHTML =
+        '<div class="py-10 px-6 text-center text-sm text-stone-500 dark:text-stone-400">正在读取检索索引…</div>';
       try {
         const res = await fetch(indexUrl);
         if (!res.ok) throw new Error('index fetch failed');
         records = (await res.json()) as SearchRecord[];
         return records;
       } catch {
-        resultsEl!.innerHTML = '<div class="search-status">索引读取失败，请稍后重试</div>';
+        resultsEl!.innerHTML =
+          '<div class="py-10 px-6 text-center text-sm text-stone-500 dark:text-stone-400">索引读取失败，请稍后重试。</div>';
         return [];
       }
     }
@@ -103,27 +119,57 @@ const searchIndexUrl = withBase('/search.json');
       for (const term of terms) {
         if (!term) continue;
         const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        safe = safe.replace(new RegExp(`(${escaped})`, 'gi'), '<mark>$1</mark>');
+        safe = safe.replace(new RegExp(`(${escaped})`, 'gi'), '<mark class="search-result-mark">$1</mark>');
       }
       return safe;
     }
 
-    function renderList(list: SearchRecord[], terms: string[]) {
+    function syncActiveItem() {
+      const items = Array.from(resultsEl!.querySelectorAll<HTMLAnchorElement>('[data-search-item]'));
+      items.forEach((el, idx) => {
+        const isSelected = idx === activeIdx;
+        el.setAttribute('aria-selected', String(isSelected));
+        el.classList.toggle('bg-stone-200/50', isSelected);
+        el.classList.toggle('dark:bg-stone-800/50', isSelected);
+      });
+    }
+
+    function renderList(list: SearchRecord[], terms: string[], rawQuery: string) {
       activeIdx = list.length > 0 ? 0 : -1;
       if (list.length === 0) {
-        resultsEl!.innerHTML = '<div class="search-status">未找到匹配文章，换个关键词试试</div>';
+        const msg = rawQuery.trim()
+          ? `未找到与「${escapeHtml(rawQuery.trim())}」相关的随笔。`
+          : '当前暂无可检索的随笔。';
+        resultsEl!.innerHTML = `<div class="py-12 px-6 text-center text-sm text-stone-500 dark:text-stone-400">${msg}</div>`;
         return;
       }
       resultsEl!.innerHTML = list
         .slice(0, 12)
         .map(
           (item, i) => `
-          <a class="search-item" href="${escapeHtml(item.url)}" role="option" aria-selected="${i === 0 ? 'true' : 'false'}">
-            <div class="search-item-title">
-              <span>${highlight(item.title, terms)}</span>
-              <span class="search-item-date">${escapeHtml(item.date)}</span>
+          <a
+            data-search-item
+            href="${escapeHtml(item.url)}"
+            role="option"
+            aria-selected="${i === 0 ? 'true' : 'false'}"
+            class="w-full px-5 py-4 text-left hover:bg-stone-200/50 dark:hover:bg-stone-800/50 transition-colors flex items-center justify-between gap-4 block ${i === 0 ? 'bg-stone-200/50 dark:bg-stone-800/50' : ''}"
+          >
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 text-xs font-mono-tabular text-stone-500 dark:text-stone-400">
+                <span>${escapeHtml(item.date)}</span>
+                <span aria-hidden="true">·</span>
+                <span>${escapeHtml(item.category)}</span>
+              </div>
+              <p class="mt-1 font-display text-base font-medium text-stone-900 dark:text-[#ECE9E1] truncate">
+                ${highlight(item.title, terms)}
+              </p>
+              <p class="mt-0.5 text-xs text-stone-500 dark:text-stone-400 line-clamp-1">
+                ${highlight(item.description, terms)}
+              </p>
             </div>
-            <p class="search-item-desc">${highlight(item.description, terms)}</p>
+            <svg aria-hidden="true" class="w-4 h-4 text-stone-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
+            </svg>
           </a>
         `
         )
@@ -132,14 +178,9 @@ const searchIndexUrl = withBase('/search.json');
 
     function runSearch(query: string) {
       if (!records) return;
-      if (records.length === 0) {
-        activeIdx = -1;
-        resultsEl!.innerHTML = '<div class="search-status">当前暂无可检索的文章</div>';
-        return;
-      }
       const trimmed = query.trim();
       if (!trimmed) {
-        renderList(records.slice(0, 8), []);
+        renderList(records.slice(0, 10), [], query);
         return;
       }
       const terms = trimmed.toLowerCase().split(/\s+/).filter(Boolean);
@@ -147,12 +188,13 @@ const searchIndexUrl = withBase('/search.json');
         .map((item) => {
           const titleL = item.title.toLowerCase();
           const descL = item.description.toLowerCase();
+          const catL = item.category.toLowerCase();
           const tagsL = item.tags.join(' ').toLowerCase();
           const contentL = item.content.toLowerCase();
           let score = 0;
           for (const t of terms) {
             if (titleL.includes(t)) score += 6;
-            else if (tagsL.includes(t)) score += 4;
+            else if (tagsL.includes(t) || catL.includes(t)) score += 4;
             else if (descL.includes(t)) score += 3;
             else if (contentL.includes(t)) score += 1;
             else return { item, score: 0 };
@@ -163,20 +205,25 @@ const searchIndexUrl = withBase('/search.json');
         .sort((a, b) => b.score - a.score)
         .map((x) => x.item);
 
-      renderList(scored, terms);
+      renderList(scored, terms, query);
     }
 
     async function openSearch() {
       if (!dialog!.open) {
         dialog!.showModal();
       }
-      input!.focus();
-      input!.select();
+      input!.value = '';
+      setTimeout(() => input!.focus(), 30);
       await ensureIndex();
       runSearch(input!.value);
     }
 
-    openBtn?.addEventListener('click', openSearch);
+    document.addEventListener('click', (event) => {
+      if ((event.target as HTMLElement | null)?.closest('[data-open-search]')) {
+        openSearch();
+      }
+    });
+
     closeBtn?.addEventListener('click', () => dialog.close());
     input.addEventListener('input', () => runSearch(input.value));
 
@@ -186,26 +233,24 @@ const searchIndexUrl = withBase('/search.json');
     });
 
     input.addEventListener('keydown', (event) => {
-      // IME-safe Enter & navigation guard (ime-safe-enter-submit Strategy 2)
       if (
         event.isComposing ||
         (lastCompositionEndAt !== null && Math.abs(event.timeStamp - lastCompositionEndAt) < 50)
       ) {
         return;
       }
-
-      const items = Array.from(resultsEl.querySelectorAll<HTMLAnchorElement>('.search-item'));
+      const items = Array.from(resultsEl.querySelectorAll<HTMLAnchorElement>('[data-search-item]'));
       if (items.length === 0) return;
 
       if (event.key === 'ArrowDown') {
         event.preventDefault();
         activeIdx = (activeIdx + 1) % items.length;
-        items.forEach((el, idx) => el.setAttribute('aria-selected', String(idx === activeIdx)));
+        syncActiveItem();
         items[activeIdx]?.scrollIntoView({ block: 'nearest' });
       } else if (event.key === 'ArrowUp') {
         event.preventDefault();
         activeIdx = (activeIdx - 1 + items.length) % items.length;
-        items.forEach((el, idx) => el.setAttribute('aria-selected', String(idx === activeIdx)));
+        syncActiveItem();
         items[activeIdx]?.scrollIntoView({ block: 'nearest' });
       } else if (event.key === 'Enter' && activeIdx >= 0 && items[activeIdx]) {
         event.preventDefault();
@@ -214,13 +259,17 @@ const searchIndexUrl = withBase('/search.json');
     });
 
     window.addEventListener('keydown', (event) => {
-      const tag = (event.target as HTMLElement | null)?.tagName;
+      const target = event.target as HTMLElement | null;
       const isEditing =
-        tag === 'INPUT' || tag === 'TEXTAREA' || (event.target as HTMLElement | null)?.isContentEditable;
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.isContentEditable;
+      const anyDialogOpen = Boolean(document.querySelector('dialog[open]'));
+
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         openSearch();
-      } else if (event.key === '/' && !isEditing && !dialog.open) {
+      } else if (event.key === '/' && !isEditing && !anyDialogOpen) {
         event.preventDefault();
         openSearch();
       }

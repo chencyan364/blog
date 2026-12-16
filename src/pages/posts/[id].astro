@@ -1,10 +1,15 @@
 ---
 import { render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import AudioEssayPlayer from '../../components/AudioEssayPlayer.astro';
+import EditorialImage from '../../components/EditorialImage.astro';
 import TableOfContents from '../../components/TableOfContents.astro';
 import { withBase } from '../../config/site';
 import {
   formatDate,
+  formatSeasonLabel,
+  getIssueNumber,
+  getPostCover,
   getPostMeta,
   getPostUrl,
   getPublishedPosts,
@@ -17,16 +22,22 @@ export async function getStaticPaths() {
     params: { id: post.id },
     props: {
       post,
+      issueNumber: getIssueNumber(index, posts.length),
+      totalArticles: posts.length,
+      seasonLabel: formatSeasonLabel(posts[0]?.data.pubDate),
       newerPost: index > 0 ? posts[index - 1] : null,
       olderPost: index < posts.length - 1 ? posts[index + 1] : null,
     },
   }));
 }
 
-const { post, newerPost, olderPost } = Astro.props;
+const { post, issueNumber, totalArticles, seasonLabel, newerPost, olderPost } = Astro.props;
 const { Content, headings } = await render(post);
-const { wordCount, readingMinutes } = getPostMeta(post.body);
+const { wordCount, readingMinutes, audioDuration } = getPostMeta(post.body);
+const cover = getPostCover(post);
 const hasToc = headings.some((h) => h.depth === 2 || h.depth === 3);
+const pubDateStr = formatDate(post.data.pubDate);
+const updatedDateStr = post.data.updatedDate ? formatDate(post.data.updatedDate) : null;
 ---
 
 <BaseLayout
@@ -34,79 +45,200 @@ const hasToc = headings.some((h) => h.depth === 2 || h.depth === 3);
   description={post.data.description}
   showReadingProgress={true}
   ogType="article"
+  totalArticles={totalArticles}
+  seasonLabel={seasonLabel}
 >
-  <div class:list={['article-layout', { 'has-toc': hasToc }]}>
-    <article class="article-sheet">
-      <nav class="breadcrumb" aria-label="面包屑导航">
-        <a href={withBase('/')}>首页</a>
-        <span aria-hidden="true">/</span>
-        <a href={withBase('/archive/')}>归档</a>
-        <span aria-hidden="true">/</span>
+  <article class="max-w-[1200px] mx-auto px-5 sm:px-8 py-10 lg:py-14">
+    {/* Top Action & Return Row */}
+    <div class="flex items-center justify-between gap-4 pb-6 border-b border-stone-200 dark:border-stone-800">
+      <a
+        href={withBase('/')}
+        class="inline-flex items-center gap-2 text-sm text-stone-600 dark:text-stone-400 hover:text-stone-950 dark:hover:text-[#ECE9E1] transition-colors"
+      >
+        <svg aria-hidden="true" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m12 19-7-7 7-7" /><path d="M19 12H5" />
+        </svg>
+        <span>返回刊物首页</span>
+      </a>
+
+      <button
+        type="button"
+        id="bookmark-btn"
+        data-post-id={post.id}
+        aria-pressed="false"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border border-stone-300 dark:border-stone-700 text-stone-600 dark:text-stone-300 hover:border-stone-500 transition-colors cursor-pointer"
+      >
+        <svg data-bookmark-empty aria-hidden="true" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+        </svg>
+        <svg data-bookmark-checked aria-hidden="true" class="w-3.5 h-3.5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 6 9 17l-5-5" />
+        </svg>
+        <span data-bookmark-label>收藏随笔</span>
+      </button>
+    </div>
+
+    {/* Essay Header */}
+    <header class="max-w-3xl pt-10 pb-8">
+      <div class="flex flex-wrap items-center gap-2 text-xs font-mono-tabular text-stone-500 dark:text-stone-400">
+        <span class="text-[#0E5A54] dark:text-[#4DB6AC] font-medium">{issueNumber}</span>
+        <span aria-hidden="true">·</span>
+        <time datetime={post.data.pubDate.toISOString()}>{pubDateStr}</time>
+        {updatedDateStr && (
+          <>
+            <span aria-hidden="true">·</span>
+            <time datetime={post.data.updatedDate!.toISOString()}>更新于 {updatedDateStr}</time>
+          </>
+        )}
+        <span aria-hidden="true">·</span>
         <span>{post.data.category}</span>
-      </nav>
-
-      <header class="article-header">
-        <h1 class="article-title" id="article-primary-title">{post.data.title}</h1>
-        <p class="article-summary">{post.data.description}</p>
-
-        <div class="article-meta">
-          <time datetime={post.data.pubDate.toISOString()}>
-            {formatDate(post.data.pubDate)}
-          </time>
-          {post.data.updatedDate && (
-            <time datetime={post.data.updatedDate.toISOString()}>
-              更新于 {formatDate(post.data.updatedDate)}
-            </time>
-          )}
-          <span>约 {wordCount} 字</span>
-          <span>阅读 {readingMinutes} 分钟</span>
-          {post.data.tags.length > 0 && (
-            <span class="tag-links">
-              {post.data.tags.map((tag) => (
-                <a class="tag-link" href={getTagUrl(tag)}>
-                  #{tag}
-                </a>
-              ))}
-            </span>
-          )}
-        </div>
-      </header>
-
-      <TableOfContents headings={headings} variant="mobile" />
-
-      <div class="prose" id="article-prose">
-        <Content />
+        <span aria-hidden="true">·</span>
+        <span>约 {wordCount} 字</span>
+        <span aria-hidden="true">·</span>
+        <span>{readingMinutes} 分钟阅读</span>
       </div>
 
-      {(newerPost || olderPost) && (
-        <nav class="post-neighbors" aria-label="相邻文章导航">
-          {olderPost ? (
-            <a class="neighbor-link" href={getPostUrl(olderPost.id)}>
-              <span class="neighbor-label">← 上一篇</span>
-              <span class="neighbor-title">{olderPost.data.title}</span>
-            </a>
-          ) : (
-            <div></div>
-          )}
+      <h1
+        id="article-primary-title"
+        class="mt-4 font-display text-3xl sm:text-4xl lg:text-[44px] font-semibold tracking-tight text-stone-950 dark:text-[#ECE9E1] leading-[1.18] text-balance"
+      >
+        {post.data.title}
+      </h1>
 
-          {newerPost && (
-            <a class="neighbor-link is-next" href={getPostUrl(newerPost.id)}>
-              <span class="neighbor-label">下一篇 →</span>
-              <span class="neighbor-title">{newerPost.data.title}</span>
-            </a>
-          )}
-        </nav>
+      <p class="mt-4 text-base sm:text-lg text-stone-600 dark:text-stone-400 leading-relaxed">
+        {post.data.subtitle ?? post.data.description}
+      </p>
+
+      {post.data.tags.length > 0 && (
+        <div class="mt-5 flex flex-wrap items-center gap-3 text-xs text-stone-500 dark:text-stone-400">
+          {post.data.tags.map((tag, idx) => (
+            <span class="inline-flex items-center gap-3">
+              <a href={getTagUrl(tag)} class="hover:text-[#0E5A54] dark:hover:text-[#4DB6AC] transition-colors">
+                #{tag}
+              </a>
+              {idx < post.data.tags.length - 1 && (
+                <span aria-hidden="true" class="text-stone-300 dark:text-stone-700">·</span>
+              )}
+            </span>
+          ))}
+        </div>
       )}
-    </article>
+    </header>
 
-    <TableOfContents headings={headings} variant="desktop" />
-  </div>
+    {/* Audio Essay Studio Player */}
+    <div class="mb-10">
+      <AudioEssayPlayer title={post.data.title} audioDuration={audioDuration} />
+    </div>
+
+    {/* Cover Photography & Figure Caption */}
+    {cover.src && (
+      <figure class="mb-12">
+        <div class="rounded-xl overflow-hidden border border-stone-200/80 dark:border-stone-800">
+          <EditorialImage
+            src={cover.src}
+            alt={post.data.title}
+            aspectClass="aspect-[16/9]"
+            fallbackTitle={post.data.title}
+            fallbackSubtitle={issueNumber}
+            loading="eager"
+          />
+        </div>
+        {cover.caption && (
+          <figcaption class="mt-3 text-xs font-display italic text-stone-500 dark:text-stone-400">
+            {cover.caption}
+          </figcaption>
+        )}
+      </figure>
+    )}
+
+    <TableOfContents headings={headings} variant="mobile" />
+
+    {/* Asymmetric 70/30 Reading Canvas */}
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12">
+      <div class="lg:col-span-8 max-w-[68ch]">
+        <div id="article-prose" class="journal-prose">
+          <Content />
+        </div>
+      </div>
+
+      <aside class="lg:col-span-4 space-y-8" aria-label="文章侧栏">
+        <div class="lg:sticky lg:top-8 space-y-8">
+          <TableOfContents headings={headings} variant="desktop" />
+
+          <div>
+            <h2 class="text-xs font-mono-tabular tracking-widest text-stone-500 dark:text-stone-400 pb-3 border-b border-stone-200 dark:border-stone-800">
+              {hasToc ? '篇目信息 · COLOPHON' : '阅读旁注 · MARGINALIA'}
+            </h2>
+            <dl class="mt-4 space-y-3 text-sm">
+              <div class="flex items-center justify-between gap-4">
+                <dt class="text-stone-500 dark:text-stone-400">所属栏目</dt>
+                <dd class="text-stone-800 dark:text-stone-200">{post.data.category}</dd>
+              </div>
+              <div class="flex items-center justify-between gap-4">
+                <dt class="text-stone-500 dark:text-stone-400">发布日期</dt>
+                <dd class="font-mono-tabular text-stone-800 dark:text-stone-200">{pubDateStr}</dd>
+              </div>
+              <div class="flex items-center justify-between gap-4">
+                <dt class="text-stone-500 dark:text-stone-400">全文篇幅</dt>
+                <dd class="font-mono-tabular text-stone-800 dark:text-stone-200">
+                  {wordCount.toLocaleString()} 字 · {readingMinutes} 分钟
+                </dd>
+              </div>
+              <div class="flex items-center justify-between gap-4">
+                <dt class="text-stone-500 dark:text-stone-400">期号索引</dt>
+                <dd class="font-mono-tabular text-[#0E5A54] dark:text-[#4DB6AC]">{issueNumber}</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    {/* Previous / Next Essay Navigation */}
+    {(newerPost || olderPost) && (
+      <nav
+        aria-label="上下篇导航"
+        class="mt-16 pt-8 border-t border-stone-200 dark:border-stone-800 grid grid-cols-1 sm:grid-cols-2 gap-6"
+      >
+        <div>
+          {olderPost && (
+            <a href={getPostUrl(olderPost.id)} class="group block text-left">
+              <span class="inline-flex items-center gap-1.5 text-xs font-mono-tabular text-stone-500 dark:text-stone-400">
+                <svg aria-hidden="true" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m12 19-7-7 7-7" /><path d="M19 12H5" />
+                </svg>
+                <span>上一篇</span>
+              </span>
+              <p class="mt-1.5 font-display text-lg font-medium text-stone-900 dark:text-[#ECE9E1] group-hover:text-[#0E5A54] dark:group-hover:text-[#4DB6AC] transition-colors">
+                {olderPost.data.title}
+              </p>
+            </a>
+          )}
+        </div>
+
+        <div class="sm:text-right">
+          {newerPost && (
+            <a href={getPostUrl(newerPost.id)} class="group block text-left sm:text-right">
+              <span class="inline-flex items-center gap-1.5 text-xs font-mono-tabular text-stone-500 dark:text-stone-400">
+                <span>下一篇</span>
+                <svg aria-hidden="true" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
+                </svg>
+              </span>
+              <p class="mt-1.5 font-display text-lg font-medium text-stone-900 dark:text-[#ECE9E1] group-hover:text-[#0E5A54] dark:group-hover:text-[#4DB6AC] transition-colors">
+                {newerPost.data.title}
+              </p>
+            </a>
+          )}
+        </div>
+      </nav>
+    )}
+  </article>
 
   <script>
-    // 1. Scroll progress fallback for browsers without native animation-timeline: scroll()
+    // 1. Minimal 2px top reading progress bar
     const progressEl = document.getElementById('reading-progress');
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (progressEl && !prefersReducedMotion && !CSS.supports('animation-timeline', 'scroll()')) {
+    if (progressEl) {
       const updateProgress = () => {
         const scrollable = document.documentElement.scrollHeight - window.innerHeight;
         const ratio = scrollable > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollable)) : 0;
@@ -117,7 +249,55 @@ const hasToc = headings.some((h) => h.depth === 2 || h.depth === 3);
       updateProgress();
     }
 
-    // 2. Deduplicate identical leading Markdown H1, wrap tables, and enhance code blocks
+    // 2. Local bookmark toggle
+    const bookmarkBtn = document.getElementById('bookmark-btn') as HTMLButtonElement | null;
+    if (bookmarkBtn) {
+      const postId = bookmarkBtn.dataset.postId || '';
+      const STORAGE_KEY = 'cyanworld_bookmarks';
+      const emptyIcon = bookmarkBtn.querySelector('[data-bookmark-empty]');
+      const checkedIcon = bookmarkBtn.querySelector('[data-bookmark-checked]');
+      const labelEl = bookmarkBtn.querySelector('[data-bookmark-label]');
+
+      const readBookmarks = (): string[] => {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? (JSON.parse(raw) as string[]) : [];
+        } catch {
+          return [];
+        }
+      };
+
+      const renderBookmark = (active: boolean) => {
+        bookmarkBtn.setAttribute('aria-pressed', String(active));
+        emptyIcon?.classList.toggle('hidden', active);
+        checkedIcon?.classList.toggle('hidden', !active);
+        if (labelEl) labelEl.textContent = active ? '已收藏' : '收藏随笔';
+        bookmarkBtn.classList.toggle('border-[#0E5A54]', active);
+        bookmarkBtn.classList.toggle('dark:border-[#4DB6AC]', active);
+        bookmarkBtn.classList.toggle('text-[#0E5A54]', active);
+        bookmarkBtn.classList.toggle('dark:text-[#4DB6AC]', active);
+        bookmarkBtn.classList.toggle('bg-[#0E5A54]/5', active);
+        bookmarkBtn.classList.toggle('dark:bg-[#4DB6AC]/10', active);
+        bookmarkBtn.classList.toggle('border-stone-300', !active);
+        bookmarkBtn.classList.toggle('dark:border-stone-700', !active);
+        bookmarkBtn.classList.toggle('text-stone-600', !active);
+        bookmarkBtn.classList.toggle('dark:text-stone-300', !active);
+      };
+
+      renderBookmark(readBookmarks().includes(postId));
+
+      bookmarkBtn.addEventListener('click', () => {
+        const list = readBookmarks();
+        const exists = list.includes(postId);
+        const next = exists ? list.filter((id) => id !== postId) : [...list, postId];
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        } catch {}
+        renderBookmark(!exists);
+      });
+    }
+
+    // 3. Prose enhancements: deduplicate H1, wrap images with captions, enhance code blocks, wrap tables
     const prose = document.getElementById('article-prose');
     const primaryTitle = document.getElementById('article-primary-title')?.textContent?.trim();
 
@@ -127,56 +307,28 @@ const hasToc = headings.some((h) => h.depth === 2 || h.depth === 3);
         firstChild.remove();
       }
 
-      const timers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
-      let lastMessage = '';
-
-      function reportCopy(button: HTMLButtonElement, ok: boolean) {
-        const tip = button.nextElementSibling as HTMLElement | null;
-        const prevTimer = timers.get(button);
-        if (prevTimer) clearTimeout(prevTimer);
-        button.removeAttribute('data-copied');
-        button.removeAttribute('data-failed');
-
-        let message = ok ? '已复制' : '复制失败';
-        if (message === lastMessage) message += '\u00A0';
-        lastMessage = message;
-
-        if (tip) tip.textContent = '';
-        void button.offsetWidth;
-        button.setAttribute(ok ? 'data-copied' : 'data-failed', '');
-        if (tip) {
-          requestAnimationFrame(() => {
-            tip.textContent = message;
-          });
+      // Wrap standalone images with descriptive alt captions
+      prose.querySelectorAll('p').forEach((p) => {
+        if (p.children.length === 1 && p.firstElementChild?.tagName === 'IMG' && !(p.textContent || '').trim()) {
+          const img = p.firstElementChild as HTMLImageElement;
+          img.loading = 'lazy';
+          const alt = (img.getAttribute('alt') || '').trim();
+          const figure = document.createElement('figure');
+          figure.className = 'prose-figure';
+          figure.appendChild(img);
+          if (alt && !/^[\w.-]+\.(png|jpe?g|gif|webp|avif|svg)$/i.test(alt)) {
+            const caption = document.createElement('figcaption');
+            caption.textContent = alt;
+            figure.appendChild(caption);
+          }
+          p.replaceWith(figure);
         }
+      });
 
-        timers.set(
-          button,
-          setTimeout(() => {
-            button.removeAttribute('data-copied');
-            button.removeAttribute('data-failed');
-            if (tip) tip.textContent = '';
-          }, 1800)
-        );
-      }
-
-      async function copyTarget(button: HTMLButtonElement, target: HTMLElement) {
-        const text = target.innerText.trim();
-        if (!text) return;
-        try {
-          await navigator.clipboard.writeText(text);
-          reportCopy(button, true);
-        } catch {
-          reportCopy(button, false);
-        }
-      }
-
-      prose.querySelectorAll<HTMLElement>('pre.astro-code').forEach((pre, idx) => {
+      // Enhance code blocks with copy button
+      prose.querySelectorAll<HTMLElement>('pre.astro-code').forEach((pre) => {
         if (pre.parentElement?.classList.contains('code-block-wrapper')) return;
         const lang = pre.getAttribute('data-language') || 'text';
-        const snippetId = pre.id || `code-snippet-${idx + 1}`;
-        pre.id = snippetId;
-
         const wrapper = document.createElement('div');
         wrapper.className = 'code-block-wrapper';
 
@@ -184,7 +336,6 @@ const hasToc = headings.some((h) => h.depth === 2 || h.depth === 3);
         toolbar.className = 'code-block-toolbar';
 
         const langLabel = document.createElement('span');
-        langLabel.className = 'code-lang-label';
         langLabel.textContent = lang;
 
         const copyGroup = document.createElement('span');
@@ -193,44 +344,33 @@ const hasToc = headings.some((h) => h.depth === 2 || h.depth === 3);
         const copyBtn = document.createElement('button');
         copyBtn.type = 'button';
         copyBtn.className = 'copy-code-btn';
-        copyBtn.setAttribute('command', '--copy');
-        copyBtn.setAttribute('commandfor', snippetId);
         copyBtn.textContent = '复制';
 
-        const liveTip = document.createElement('span');
-        liveTip.className = 'copy-tip';
-        liveTip.setAttribute('role', 'status');
+        const tip = document.createElement('span');
+        tip.className = 'copy-tip';
+        tip.setAttribute('role', 'status');
 
-        copyGroup.append(copyBtn, liveTip);
+        let timer: number | null = null;
+        copyBtn.addEventListener('click', async () => {
+          const text = pre.innerText.trim();
+          if (!text) return;
+          try {
+            await navigator.clipboard.writeText(text);
+            tip.textContent = '已复制';
+          } catch {
+            tip.textContent = '复制失败';
+          }
+          if (timer !== null) window.clearTimeout(timer);
+          timer = window.setTimeout(() => {
+            tip.textContent = '';
+          }, 1800);
+        });
+
+        copyGroup.append(copyBtn, tip);
         toolbar.append(langLabel, copyGroup);
         pre.parentNode?.insertBefore(wrapper, pre);
         wrapper.append(toolbar, pre);
       });
-
-      if ('CommandEvent' in window) {
-        document.addEventListener(
-          'command',
-          (event: Event) => {
-            const cmdEvent = event as Event & { command?: string; source?: HTMLElement };
-            if (cmdEvent.command === '--copy' && cmdEvent.source instanceof HTMLButtonElement) {
-              const target = event.target instanceof HTMLElement ? event.target : null;
-              if (target) copyTarget(cmdEvent.source, target);
-            }
-          },
-          true
-        );
-      } else {
-        prose.addEventListener('click', (event) => {
-          if (event.defaultPrevented) return;
-          const button = (event.target as HTMLElement | null)?.closest<HTMLButtonElement>(
-            'button[command="--copy"]'
-          );
-          if (!button) return;
-          const targetId = button.getAttribute('commandfor');
-          const target = targetId ? document.getElementById(targetId) : null;
-          if (target) copyTarget(button, target);
-        });
-      }
 
       prose.querySelectorAll('table').forEach((table) => {
         if (table.parentElement?.classList.contains('table-scroll')) return;
@@ -240,7 +380,7 @@ const hasToc = headings.some((h) => h.depth === 2 || h.depth === 3);
         wrap.append(table);
       });
 
-      // 3. Active heading highlight for desktop sticky TOC
+      // 4. Active heading highlight for desktop sticky TOC
       const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc-target]'));
       if (tocLinks.length > 0 && 'IntersectionObserver' in window) {
         const map = new Map(tocLinks.map((a) => [a.dataset.tocTarget!, a]));

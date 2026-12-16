@@ -1,45 +1,124 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { formatShortDate, getPostMeta, getPostUrl, getPublishedPosts, groupPostsByYear } from '../utils/posts';
+import {
+  formatDate,
+  formatSeasonLabel,
+  getPostMeta,
+  getPostUrl,
+  getPublishedPosts,
+} from '../utils/posts';
 
 const posts = await getPublishedPosts();
-const groups = groupPostsByYear(posts);
+const enriched = posts.map((post) => ({
+  post,
+  date: formatDate(post.data.pubDate),
+  url: getPostUrl(post.id),
+  meta: getPostMeta(post.body),
+}));
+const totalWords = enriched.reduce((sum, item) => sum + item.meta.wordCount, 0);
+const latestYear = posts[0]?.data.pubDate.getFullYear() ?? new Date().getFullYear();
+const seasonLabel = formatSeasonLabel(posts[0]?.data.pubDate);
 ---
 
-<BaseLayout title="归档" description="按发布年份整理的 Cyanworld Blog 全部文章时间轴。">
-  <header class="page-header">
-    <h1>文章归档</h1>
-    <p>共收录 {posts.length} 篇已发布文章，按年份倒序整理。</p>
-  </header>
+<BaseLayout
+  title="归档"
+  description="按发布时间倒序排列的全部随笔、技术笔记与咖啡日常记录。"
+  totalArticles={posts.length}
+  seasonLabel={seasonLabel}
+>
+  <section class="max-w-[1200px] mx-auto px-5 sm:px-8 py-12">
+    <div class="pb-8 border-b border-stone-200 dark:border-stone-800 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div>
+        <p class="text-xs font-mono-tabular tracking-widest text-[#0E5A54] dark:text-[#4DB6AC]">
+          COMPLETE ARCHIVE · {latestYear}
+        </p>
+        <h1 class="mt-2 font-display text-3xl sm:text-4xl font-semibold text-stone-950 dark:text-[#ECE9E1]">
+          文章归档
+        </h1>
+        <p class="mt-2 text-sm text-stone-600 dark:text-stone-400">
+          按发布时间倒序排列的全部随笔、技术笔记与咖啡日常记录。
+        </p>
+      </div>
 
-  {groups.length > 0 ? (
-    groups.map(({ year, posts: yearPosts }) => (
-      <section class="archive-year-group" aria-labelledby={`year-${year}`}>
-        <h2 class="archive-year" id={`year-${year}`}>
-          <span>{year}</span>
-          <span class="archive-year-count">{yearPosts.length} 篇</span>
-        </h2>
-        <ul class="archive-list">
-          {yearPosts.map((post) => {
-            const { readingMinutes } = getPostMeta(post.body);
-            return (
-              <li class="archive-row">
-                <a href={getPostUrl(post.id)}>{post.data.title}</a>
-                <span class="archive-row-meta">
-                  <span>{post.data.category}</span>
-                  <span>{readingMinutes} 分钟</span>
-                  <time datetime={post.data.pubDate.toISOString()}>{formatShortDate(post.data.pubDate)}</time>
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-    ))
-  ) : (
-    <div class="empty-ledger">
-      <h2 class="empty-ledger-title">尚无归档文章</h2>
-      <p class="empty-ledger-desc">发布第一篇文章后，此处将自动按年份生成编年目录。</p>
+      <div class="text-xs font-mono-tabular text-stone-500 dark:text-stone-400 tabular-nums">
+        共 {posts.length} 篇 · 累计 {totalWords.toLocaleString()} 字
+      </div>
     </div>
-  )}
+
+    {enriched.length > 0 ? (
+      <div class="mt-4 divide-y divide-stone-200/80 dark:divide-stone-800/80">
+        {enriched.map(({ post, date, url, meta }) => (
+          <article class="py-6 grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-6 items-baseline group">
+            <time
+              datetime={post.data.pubDate.toISOString()}
+              class="md:col-span-2 text-xs font-mono-tabular text-stone-500 dark:text-stone-400"
+            >
+              {date}
+            </time>
+
+            <div class="md:col-span-2 text-xs text-stone-500 dark:text-stone-400">
+              {post.data.category}
+            </div>
+
+            <div class="md:col-span-6 min-w-0">
+              <h2 class="font-display text-lg sm:text-xl font-medium text-stone-900 dark:text-[#ECE9E1] flex items-center gap-2">
+                <a href={url} class="group-hover:text-[#0E5A54] dark:group-hover:text-[#4DB6AC] transition-colors">
+                  {post.data.title}
+                </a>
+                <svg
+                  data-bookmark-flag={post.id}
+                  aria-label="已收藏"
+                  class="w-3.5 h-3.5 text-[#0E5A54] dark:text-[#4DB6AC] shrink-0 hidden"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+                </svg>
+              </h2>
+              <p class="mt-1 text-sm text-stone-600 dark:text-stone-400 line-clamp-1">
+                {post.data.subtitle ?? post.data.description}
+              </p>
+            </div>
+
+            <div class="md:col-span-2 flex md:justify-end items-center gap-4 text-xs font-mono-tabular text-stone-500 dark:text-stone-400">
+              <span>{meta.wordCount} 字</span>
+              <a
+                href={url}
+                class="inline-flex items-center gap-1 text-[#0E5A54] dark:text-[#4DB6AC] hover:underline whitespace-nowrap"
+              >
+                <span>阅读</span>
+                <svg aria-hidden="true" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
+                </svg>
+              </a>
+            </div>
+          </article>
+        ))}
+      </div>
+    ) : (
+      <div class="py-16 text-center text-sm text-stone-600 dark:text-stone-400">
+        尚无归档文章，发布第一篇随笔后此处将自动生成编年目录。
+      </div>
+    )}
+  </section>
+
+  <script>
+    try {
+      const saved = localStorage.getItem('cyanworld_bookmarks');
+      const ids = saved ? (JSON.parse(saved) as string[]) : [];
+      if (Array.isArray(ids) && ids.length > 0) {
+        const set = new Set(ids);
+        document.querySelectorAll<SVGElement>('[data-bookmark-flag]').forEach((icon) => {
+          const id = icon.dataset.bookmarkFlag;
+          if (id && set.has(id)) {
+            icon.classList.remove('hidden');
+          }
+        });
+      }
+    } catch {}
+  </script>
 </BaseLayout>

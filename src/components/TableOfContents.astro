@@ -11,31 +11,50 @@ const filtered = headings.filter((h) => h.depth === 2 || h.depth === 3);
 ---
 
 {filtered.length > 0 && variant === 'mobile' && (
-  <details class="toc-mobile">
-    <summary>文章目录（{filtered.length} 节）</summary>
-    <ul class="toc-list" style="margin-block-start: 0.65rem;">
-      {filtered.map((h) => (
-        <li>
-          <a class:list={['toc-link', `depth-${h.depth}`]} href={`#${h.slug}`}>
-            {h.text}
+  <details class="lg:hidden mb-8 rounded-xl border border-stone-200 dark:border-stone-800 bg-[#F4F2EC]/70 dark:bg-[#14181A] px-5 py-3.5 text-sm">
+    <summary class="cursor-pointer font-mono-tabular text-xs tracking-wider text-stone-600 dark:text-stone-300 select-none">
+      阅读目录 · {filtered.length} 节
+    </summary>
+    <ol class="mt-3 pt-3 border-t border-stone-200/70 dark:border-stone-800/70 space-y-2 text-sm text-stone-600 dark:text-stone-400">
+      {filtered.map((h, idx) => (
+        <li class={h.depth === 3 ? 'pl-4 text-xs' : ''}>
+          <a
+            href={`#${h.slug}`}
+            class="hover:text-[#0E5A54] dark:hover:text-[#4DB6AC] transition-colors inline-flex items-baseline gap-2"
+          >
+            {h.depth === 2 && (
+              <span class="font-mono-tabular text-[11px] text-[#0E5A54] dark:text-[#4DB6AC]">
+                {String(idx + 1).padStart(2, '0')}.
+              </span>
+            )}
+            <span>{h.text}</span>
           </a>
         </li>
       ))}
-    </ul>
+    </ol>
   </details>
 )}
 
 {filtered.length > 0 && variant === 'desktop' && (
-  <aside class="toc-aside" aria-label="文章目录">
-    <h2 class="toc-title">目录</h2>
-    <ul class="toc-list" id="desktop-toc-list">
-      {filtered.map((h) => (
-        <li>
-          <a class:list={['toc-link', `depth-${h.depth}`]} href={`#${h.slug}`} data-toc-target={h.slug}>
-            {h.text}
+  <div>
+    <h2 class="text-xs font-mono-tabular tracking-widest text-stone-500 dark:text-stone-400 pb-3 border-b border-stone-200 dark:border-stone-800">
+      阅读目录 · CONTENTS
+    </h2>
+    <ol id="desktop-toc-list" class="mt-4 space-y-3">
+      {filtered.map((h, idx) => (
+        <li class:list={['pb-3 border-b border-stone-200/60 dark:border-stone-800/60 last:border-b-0', h.depth === 3 ? 'pl-4' : '']}>
+          <a
+            href={`#${h.slug}`}
+            data-toc-target={h.slug}
+            class="group flex items-baseline gap-2 text-sm leading-relaxed text-stone-600 dark:text-stone-400 hover:text-[#0E5A54] dark:hover:text-[#4DB6AC] transition-colors"
+          >
+            <span class="font-mono-tabular text-xs text-[#0E5A54] dark:text-[#4DB6AC] shrink-0">
+              {String(idx + 1).padStart(2, '0')}.
+            </span>
+            <span>{h.text}</span>
           </a>
         </li>
       ))}
-    </ul>
-  </aside>
+    </ol>
+  </div>
 )}
