@@ -1,5 +1,5 @@
 ---
-title: "这趟旅行，我是怎么用 Grok Bot 的"
+title: "清迈旅行，我是怎么用 Grok Bot 的"
 description: "记录从清迈出发的一路行程中，如何用 Grok Bot 在聊天框里搞定机票比价、记账、找店收藏、订位、运动查询与线下活动报名。"
 pubDate: 2026-12-15
 category: "随笔"
