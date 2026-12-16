@@ -1,30 +1,237 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { collectTags, getPublishedPosts, getTagUrl } from '../../utils/posts';
+import {
+  collectCategories,
+  collectTags,
+  formatDate,
+  formatSeasonLabel,
+  getPostUrl,
+  getPublishedPosts,
+} from '../../utils/posts';
 
 const posts = await getPublishedPosts();
 const tags = collectTags(posts);
+const categories = collectCategories(posts);
+const seasonLabel = formatSeasonLabel(posts[0]?.data.pubDate);
 ---
 
-<BaseLayout title="标签" description="按主题标签浏览 Cyanworld Blog 的全部文章。">
-  <header class="page-header">
-    <h1>全部标签</h1>
-    <p>共整理出 {tags.length} 个主题标签，点击即可检索对应文章。</p>
-  </header>
+<BaseLayout
+  title="标签与专栏"
+  description="按主题词或专栏分类筛选青境随笔的全部文章。"
+  totalArticles={posts.length}
+  seasonLabel={seasonLabel}
+>
+  <section class="max-w-[1200px] mx-auto px-5 sm:px-8 py-12">
+    <div class="pb-8 border-b border-stone-200 dark:border-stone-800">
+      <p class="text-xs font-mono-tabular tracking-widest text-[#0E5A54] dark:text-[#4DB6AC]">
+        TAXONOMY &amp; COLUMNS
+      </p>
+      <h1 class="mt-2 font-display text-3xl sm:text-4xl font-semibold text-stone-950 dark:text-[#ECE9E1]">
+        标签与专栏检索
+      </h1>
+      <p class="mt-2 text-sm text-stone-600 dark:text-stone-400">
+        按主题词或专栏分类筛选刊物内容，点击下方任意筛选项即可切换视图。
+      </p>
+    </div>
 
-  {tags.length > 0 ? (
-    <div class="tags-directory">
-      {tags.map(({ tag, count }) => (
-        <a class="tag-directory-item" href={getTagUrl(tag)}>
-          <span>#{tag}</span>
-          <span class="tag-directory-count">{count} 篇</span>
-        </a>
+    {/* Interactive Filter Controls */}
+    <div class="py-6 border-b border-stone-200 dark:border-stone-800 space-y-4">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-mono-tabular text-stone-500 dark:text-stone-400 mr-2">
+          专栏：
+        </span>
+        <div class="inline-flex flex-wrap items-center gap-1 p-1 bg-stone-200/60 dark:bg-stone-900 rounded-lg">
+          <button
+            type="button"
+            data-filter-category=""
+            aria-pressed="true"
+            class="px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer bg-white dark:bg-[#1B2123] text-stone-950 dark:text-[#ECE9E1] shadow-xs"
+          >
+            全部专栏
+          </button>
+          {categories.map(({ category, count }) => (
+            <button
+              type="button"
+              data-filter-category={category}
+              aria-pressed="false"
+              class="px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200"
+            >
+              {category}
+              <span class="ml-1 font-mono-tabular opacity-60">{count}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-xs font-mono-tabular text-stone-500 dark:text-stone-400 mr-2">
+          标签：
+        </span>
+        <div class="inline-flex flex-wrap items-center gap-1 p-1 bg-stone-200/60 dark:bg-stone-900 rounded-lg">
+          <button
+            type="button"
+            data-filter-tag=""
+            aria-pressed="true"
+            class="px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer bg-white dark:bg-[#1B2123] text-stone-950 dark:text-[#ECE9E1] shadow-xs"
+          >
+            全部标签
+          </button>
+          {tags.map(({ tag, count }) => (
+            <button
+              type="button"
+              data-filter-tag={tag}
+              aria-pressed="false"
+              class="px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200"
+            >
+              #{tag}
+              <span class="ml-1 font-mono-tabular opacity-60">{count}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+
+    {/* Filtered Results */}
+    <div id="taxonomy-empty" hidden={posts.length > 0} class="py-16 text-center">
+      <p class="text-stone-600 dark:text-stone-400 text-sm">
+        当前组合下暂无匹配随笔。
+      </p>
+      <button
+        type="button"
+        id="taxonomy-reset-btn"
+        class="mt-4 px-4 py-2 text-xs font-medium rounded-lg border border-stone-300 dark:border-stone-700 text-stone-800 dark:text-stone-200 hover:border-[#0E5A54] dark:hover:border-[#4DB6AC] cursor-pointer"
+      >
+        重置筛选条件
+      </button>
+    </div>
+
+    <div id="taxonomy-list" class="divide-y divide-stone-200/80 dark:divide-stone-800/80">
+      {posts.map((post) => (
+        <article
+          data-post-card
+          data-category={post.data.category}
+          data-tags={JSON.stringify(post.data.tags)}
+          class="py-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4 group"
+        >
+          <div class="max-w-2xl">
+            <div class="flex flex-wrap items-center gap-2 text-xs font-mono-tabular text-stone-500 dark:text-stone-400">
+              <span>{formatDate(post.data.pubDate)}</span>
+              <span aria-hidden="true">·</span>
+              <span>{post.data.category}</span>
+              {post.data.tags.length > 0 && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>{post.data.tags.map((t) => `#${t}`).join(' · ')}</span>
+                </>
+              )}
+            </div>
+            <h2 class="mt-2 font-display text-xl font-semibold text-stone-900 dark:text-[#ECE9E1]">
+              <a href={getPostUrl(post.id)} class="group-hover:text-[#0E5A54] dark:group-hover:text-[#4DB6AC] transition-colors">
+                {post.data.title}
+              </a>
+            </h2>
+            <p class="mt-1.5 text-sm text-stone-600 dark:text-stone-400 leading-relaxed">
+              {post.data.description}
+            </p>
+          </div>
+          <a
+            href={getPostUrl(post.id)}
+            class="inline-flex items-center gap-1.5 text-sm font-medium text-[#0E5A54] dark:text-[#4DB6AC] hover:underline whitespace-nowrap shrink-0"
+          >
+            <span>阅读全文</span>
+            <svg aria-hidden="true" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
+            </svg>
+          </a>
+        </article>
       ))}
     </div>
-  ) : (
-    <div class="empty-ledger">
-      <h2 class="empty-ledger-title">尚无主题标签</h2>
-      <p class="empty-ledger-desc">为文章补充标签元数据后，此处会自动汇总展示。</p>
-    </div>
-  )}
+  </section>
+
+  <script>
+    const catButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter-category]'));
+    const tagButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-filter-tag]'));
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-post-card]'));
+    const emptyEl = document.getElementById('taxonomy-empty');
+    const resetBtn = document.getElementById('taxonomy-reset-btn');
+
+    const params = new URLSearchParams(window.location.search);
+    let selectedCategory = params.get('category') || '';
+    let selectedTag = params.get('tag') || '';
+
+    const ACTIVE_BASE = ['bg-white', 'dark:bg-[#1B2123]', 'shadow-xs'];
+    const ACTIVE_ALL = ['text-stone-950', 'dark:text-[#ECE9E1]'];
+    const ACTIVE_ACCENT = ['text-[#0E5A54]', 'dark:text-[#4DB6AC]'];
+    const INACTIVE = ['text-stone-600', 'dark:text-stone-400', 'hover:text-stone-900', 'dark:hover:text-stone-200'];
+
+    function setBtnState(btn: HTMLButtonElement, active: boolean, isAll: boolean) {
+      btn.setAttribute('aria-pressed', String(active));
+      btn.classList.remove(...ACTIVE_BASE, ...ACTIVE_ALL, ...ACTIVE_ACCENT, ...INACTIVE);
+      if (active) {
+        btn.classList.add(...ACTIVE_BASE, ...(isAll ? ACTIVE_ALL : ACTIVE_ACCENT));
+      } else {
+        btn.classList.add(...INACTIVE);
+      }
+    }
+
+    function applyFilters(syncUrl = true) {
+      catButtons.forEach((btn) => {
+        const val = btn.dataset.filterCategory || '';
+        setBtnState(btn, val === selectedCategory, val === '');
+      });
+      tagButtons.forEach((btn) => {
+        const val = btn.dataset.filterTag || '';
+        setBtnState(btn, val === selectedTag, val === '');
+      });
+
+      let visible = 0;
+      cards.forEach((card) => {
+        const cat = card.dataset.category || '';
+        let cardTags: string[] = [];
+        try {
+          cardTags = JSON.parse(card.dataset.tags || '[]') as string[];
+        } catch {}
+        const matched =
+          (!selectedCategory || cat === selectedCategory) &&
+          (!selectedTag || cardTags.includes(selectedTag));
+        card.hidden = !matched;
+        if (matched) visible += 1;
+      });
+
+      if (emptyEl) emptyEl.hidden = visible > 0;
+
+      if (syncUrl) {
+        const nextUrl = new URL(window.location.href);
+        if (selectedCategory) nextUrl.searchParams.set('category', selectedCategory);
+        else nextUrl.searchParams.delete('category');
+        if (selectedTag) nextUrl.searchParams.set('tag', selectedTag);
+        else nextUrl.searchParams.delete('tag');
+        window.history.replaceState({}, '', nextUrl.toString());
+      }
+    }
+
+    catButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = btn.dataset.filterCategory || '';
+        selectedCategory = val && selectedCategory === val ? '' : val;
+        applyFilters(true);
+      });
+    });
+
+    tagButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = btn.dataset.filterTag || '';
+        selectedTag = val && selectedTag === val ? '' : val;
+        applyFilters(true);
+      });
+    });
+
+    resetBtn?.addEventListener('click', () => {
+      selectedCategory = '';
+      selectedTag = '';
+      applyFilters(true);
+    });
+
+    applyFilters(false);
+  </script>
 </BaseLayout>

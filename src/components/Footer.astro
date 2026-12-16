@@ -4,20 +4,34 @@ import { SITE, withBase } from '../config/site';
 const year = new Date().getFullYear();
 ---
 
-<footer class="site-footer">
-  <div class="footer-inner">
-    <div class="footer-copy">
-      <span>© {year} {SITE.subtitle} · {SITE.title}</span>
-      <span class="footer-sep" aria-hidden="true">·</span>
-      <span>纯静态构建与直出托管</span>
+<footer class="mt-16 border-t border-stone-200 dark:border-stone-800">
+  <div class="max-w-[1200px] mx-auto px-5 sm:px-8 py-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6 text-xs text-stone-500 dark:text-stone-400">
+    <div class="space-y-1">
+      <p class="font-display text-sm font-medium text-stone-800 dark:text-stone-200">
+        {SITE.subtitle} · {SITE.title}
+      </p>
+      <p>{SITE.footerTagline}</p>
     </div>
-    <nav class="footer-links" aria-label="页脚导航">
-      <a href={withBase('/')}>文章</a>
-      <a href={withBase('/archive/')}>归档</a>
-      <a href={withBase('/tags/')}>标签</a>
-      <a href={withBase('/canvas/')}>画布</a>
-      <a href={withBase('/about/')}>关于</a>
-      <a href={withBase('/rss.xml')}>RSS</a>
+
+    <nav aria-label="页脚导航" class="flex flex-wrap items-center gap-5">
+      <a href={withBase('/')} class="hover:text-stone-900 dark:hover:text-stone-200 transition-colors">
+        文章
+      </a>
+      <a href={withBase('/archive/')} class="hover:text-stone-900 dark:hover:text-stone-200 transition-colors">
+        归档
+      </a>
+      <a href={withBase('/tags/')} class="hover:text-stone-900 dark:hover:text-stone-200 transition-colors">
+        标签
+      </a>
+      <a href={withBase('/canvas/')} class="hover:text-stone-900 dark:hover:text-stone-200 transition-colors">
+        空间画布
+      </a>
+      <a href={withBase('/about/')} class="hover:text-stone-900 dark:hover:text-stone-200 transition-colors">
+        关于
+      </a>
+      <span class="font-mono-tabular text-stone-400 dark:text-stone-500">
+        © {year} Cyanworld
+      </span>
     </nav>
   </div>
 </footer>

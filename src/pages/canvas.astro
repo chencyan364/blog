@@ -1,1245 +1,578 @@
 ---
-import { render } from 'astro:content';
-import { SITE, withBase } from '../config/site';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
 import {
+  collectCategories,
+  collectTags,
   formatDate,
+  formatSeasonLabel,
   getPostMeta,
   getPostUrl,
   getPublishedPosts,
-  stripMarkdownForSearch,
+  getTagUrl,
 } from '../utils/posts';
 
+interface SpatialNode {
+  id: string;
+  type: 'theme' | 'article' | 'note';
+  title: string;
+  subtitle: string;
+  x: number;
+  y: number;
+  category?: string;
+  tag?: string;
+  href?: string;
+}
+
+interface SpatialEdge {
+  id: string;
+  from: string;
+  to: string;
+}
+
 const posts = await getPublishedPosts({ includePinnedSort: true });
+const tags = collectTags(posts).slice(0, 6);
+const categories = collectCategories(posts);
+const seasonLabel = formatSeasonLabel(posts[0]?.data.pubDate);
 
-const renderedPosts = await Promise.all(
-  posts.map(async (post) => {
-    const { Content } = await render(post);
-    const { wordCount, readingMinutes } = getPostMeta(post.body);
-    return {
-      id: post.id,
-      title: post.data.title,
-      description: post.data.description,
-      date: formatDate(post.data.pubDate),
-      category: post.data.category,
-      tags: post.data.tags,
-      pinned: post.data.pinned,
-      wordCount,
-      readingMinutes,
-      url: getPostUrl(post.id),
-      searchText: stripMarkdownForSearch(post.body),
-      Content,
+const centerSubtitle =
+  categories.length > 0
+    ? `${categories.map((c) => c.category).slice(0, 4).join(' · ')} · 共 ${posts.length} 篇随笔`
+    : '技术实践 · 数字工具 · 咖啡生活 · 日常思考';
+
+const initialNodes: SpatialNode[] = [
+  {
+    id: 'node-center',
+    type: 'theme',
+    title: `${SITE.subtitle} · 思维星图`,
+    subtitle: centerSubtitle,
+    x: 440,
+    y: 230,
+  },
+];
+
+const initialEdges: SpatialEdge[] = [];
+
+const articleSlotsMany = [
+  { x: 95, y: 75 },
+  { x: 795, y: 80 },
+  { x: 90, y: 400 },
+  { x: 790, y: 400 },
+  { x: 440, y: 445 },
+  { x: 440, y: 35 },
+];
+
+posts.forEach((post, idx) => {
+  const { readingMinutes } = getPostMeta(post.body);
+  const date = formatDate(post.data.pubDate);
+  let pos = { x: 100, y: 150 };
+
+  if (posts.length === 1) {
+    pos = { x: 95, y: 155 };
+  } else if (posts.length === 2) {
+    pos = idx === 0 ? { x: 95, y: 95 } : { x: 95, y: 355 };
+  } else if (idx < articleSlotsMany.length) {
+    pos = articleSlotsMany[idx];
+  } else {
+    const angle = ((idx - articleSlotsMany.length) / Math.max(1, posts.length - articleSlotsMany.length)) * Math.PI * 2;
+    pos = {
+      x: Math.round(440 + Math.cos(angle) * 430),
+      y: Math.round(235 + Math.sin(angle) * 290),
     };
-  })
-);
+  }
 
-const clientPayload = renderedPosts.map(({ Content: _c, ...rest }) => rest);
-const classicHomeUrl = withBase('/');
-const faviconUrl = withBase('/favicon.svg');
+  const nodeId = `node-art-${post.id}`;
+  initialNodes.push({
+    id: nodeId,
+    type: 'article',
+    title: post.data.title,
+    subtitle: `${date} · ${post.data.category} · ${readingMinutes} 分钟`,
+    x: pos.x,
+    y: pos.y,
+    category: post.data.category,
+    href: getPostUrl(post.id),
+  });
+  initialEdges.push({ id: `e-center-${nodeId}`, from: 'node-center', to: nodeId });
+});
+
+const noteSlotsFew = [
+  { x: 790, y: 110 },
+  { x: 790, y: 315 },
+  { x: 440, y: 430 },
+  { x: 440, y: 45 },
+  { x: 95, y: 385 },
+  { x: 790, y: 465 },
+];
+
+const noteSlotsMany = [
+  { x: 135, y: 240 },
+  { x: 775, y: 240 },
+  { x: 440, y: 40 },
+  { x: 270, y: 470 },
+  { x: 615, y: 470 },
+  { x: 270, y: 30 },
+];
+
+tags.forEach(({ tag, count }, idx) => {
+  const slots = posts.length <= 2 ? noteSlotsFew : noteSlotsMany;
+  const pos = slots[idx] ?? { x: 790, y: 100 + idx * 110 };
+  const noteId = `node-tag-${idx}`;
+  initialNodes.push({
+    id: noteId,
+    type: 'note',
+    title: `${tag} · 主题切片`,
+    subtitle: `关联 ${count} 篇随笔 · 点击按标签检索`,
+    x: pos.x,
+    y: pos.y,
+    tag,
+    href: getTagUrl(tag),
+  });
+
+  const matchingPosts = posts.filter((p) => p.data.tags.includes(tag));
+  if (matchingPosts.length > 0) {
+    matchingPosts.forEach((p) => {
+      initialEdges.push({
+        id: `e-${noteId}-${p.id}`,
+        from: `node-art-${p.id}`,
+        to: noteId,
+      });
+    });
+  } else {
+    initialEdges.push({ id: `e-center-${noteId}`, from: 'node-center', to: noteId });
+  }
+});
+
+if (posts.length === 0) {
+  initialNodes.push({
+    id: 'node-empty',
+    type: 'note',
+    title: '空间画布已就绪',
+    subtitle: '在 src/content/posts/ 中新增 Markdown 文稿后，文章与标签节点将自动排布于此。',
+    x: 95,
+    y: 230,
+    tag: '提示',
+  });
+  initialEdges.push({ id: 'e-center-empty', from: 'node-center', to: 'node-empty' });
+}
 ---
 
-<!doctype html>
-<html lang={SITE.locale}>
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light dark" />
-    <script is:inline>
-      try {
-        var s = localStorage.getItem('color-scheme');
-        if (s === 'light' || s === 'dark') {
-          document.querySelector('meta[name="color-scheme"]').content = s;
-        }
-      } catch (e) {}
-    </script>
-    <title>空间画布 · {SITE.title}</title>
-    <meta name="description" content="基于 HTML-in-Canvas 构建的青境随笔空间画布阅读视图。" />
-    <link rel="icon" type="image/svg+xml" href={faviconUrl} />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
-    />
-    <style is:global>
-      :root {
-        --bg-light: #f3f6f5;
-        --bg-dark: #0a1113;
-        --surface-light: #fafdfc;
-        --surface-dark: #10191c;
-        --surface-alt-light: #e6efee;
-        --surface-alt-dark: #162327;
-        --text-light: #111c1e;
-        --text-dark: #e7f0f0;
-        --muted-light: #45595d;
-        --muted-dark: #94adb1;
-        --border-light: rgba(17, 28, 30, 0.14);
-        --border-dark: rgba(231, 240, 240, 0.15);
-        --accent-light: #0a666d;
-        --accent-dark: #5ce0e6;
-        --accent-fg-light: #ffffff;
-        --accent-fg-dark: #062023;
-        --accent-soft-light: rgba(10, 102, 109, 0.09);
-        --accent-soft-dark: rgba(92, 224, 230, 0.13);
-        --shadow-light: 0 12px 32px rgba(13, 25, 28, 0.08);
-        --shadow-dark: 0 16px 40px rgba(0, 0, 0, 0.48);
-
-        --bg: var(--bg-light);
-        --surface: var(--surface-light);
-        --surface-alt: var(--surface-alt-light);
-        --text: var(--text-light);
-        --muted: var(--muted-light);
-        --border: var(--border-light);
-        --accent: var(--accent-light);
-        --accent-fg: var(--accent-fg-light);
-        --accent-soft: var(--accent-soft-light);
-        --shadow: var(--shadow-light);
-
-        @media (prefers-color-scheme: dark) {
-          --bg: var(--bg-dark);
-          --surface: var(--surface-dark);
-          --surface-alt: var(--surface-alt-dark);
-          --text: var(--text-dark);
-          --muted: var(--muted-dark);
-          --border: var(--border-dark);
-          --accent: var(--accent-dark);
-          --accent-fg: var(--accent-fg-dark);
-          --accent-soft: var(--accent-soft-dark);
-          --shadow: var(--shadow-dark);
-        }
-
-        @supports (color: light-dark(white, black)) {
-          --bg: light-dark(var(--bg-light), var(--bg-dark));
-          --surface: light-dark(var(--surface-light), var(--surface-dark));
-          --surface-alt: light-dark(var(--surface-alt-light), var(--surface-alt-dark));
-          --text: light-dark(var(--text-light), var(--text-dark));
-          --muted: light-dark(var(--muted-light), var(--muted-dark));
-          --border: light-dark(var(--border-light), var(--border-dark));
-          --accent: light-dark(var(--accent-light), var(--accent-dark));
-          --accent-fg: light-dark(var(--accent-fg-light), var(--accent-fg-dark));
-          --accent-soft: light-dark(var(--accent-soft-light), var(--accent-soft-dark));
-          --shadow: light-dark(var(--shadow-light), var(--shadow-dark));
-        }
-
-        --font-sans: "Plus Jakarta Sans", "PingFang SC", "Hiragino Sans GB", "Source Han Sans SC",
-          "Noto Sans SC", "Microsoft YaHei UI", -apple-system, BlinkMacSystemFont, sans-serif;
-        --font-code: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo,
-          Consolas, monospace;
-
-        --text-brand: 1.125rem;
-        --text-heading: 1.375rem;
-        --text-body: 1rem;
-        --text-sm: 0.875rem;
-        --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-
-        color-scheme: light dark;
-        accent-color: var(--accent);
-      }
-
-      :root:has(> head > meta[name="color-scheme"][content="dark"]) {
-        color-scheme: dark;
-      }
-
-      :root:has(> head > meta[name="color-scheme"][content="light"]) {
-        color-scheme: light;
-      }
-
-      *,
-      *::before,
-      *::after {
-        box-sizing: border-box;
-      }
-
-      html,
-      body {
-        margin: 0;
-        block-size: 100%;
-        overflow: hidden;
-        font-family: var(--font-sans);
-        font-size: var(--text-body);
-        background: var(--bg);
-        color: var(--text);
-        -webkit-font-smoothing: antialiased;
-      }
-
-      :focus-visible {
-        outline: 2px solid var(--accent);
-        outline-offset: 2px;
-      }
-
-      .sr-only {
-        position: absolute;
-        inline-size: 1px;
-        block-size: 1px;
-        padding: 0;
-        margin: -1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
-        border: 0;
-      }
-
-      .app-shell {
-        display: flex;
-        flex-direction: column;
-        block-size: 100%;
-      }
-
-      .hud-bar {
-        flex-shrink: 0;
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.65rem 1rem;
-        padding: 0.65rem 1.25rem;
-        background: color-mix(in srgb, var(--surface) 90%, transparent);
-        backdrop-filter: blur(14px);
-        border-block-end: 1px solid var(--border);
-        z-index: 30;
-      }
-
-      .brand-group {
-        display: flex;
-        align-items: center;
-        gap: 0.6rem;
-      }
-
-      .brand-group img {
-        inline-size: 1.75rem;
-        block-size: 1.75rem;
-        border-radius: 0.42rem;
-      }
-
-      .brand-title {
-        font-weight: 800;
-        font-size: var(--text-brand);
-        letter-spacing: -0.025em;
-        color: var(--text);
-        text-decoration: none;
-      }
-
-      .engine-note {
-        font-size: var(--text-sm);
-        color: var(--muted);
-        padding-inline-start: 0.55rem;
-        border-inline-start: 1px solid var(--border);
-      }
-
-      .filter-group {
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-        flex: 1;
-        min-inline-size: 14rem;
-        max-inline-size: 32rem;
-      }
-
-      .search-box,
-      .tag-select {
-        min-block-size: 2.15rem;
-        padding: 0.35rem 0.7rem;
-        border-radius: 0.375rem;
-        border: 1px solid var(--border);
-        background: var(--bg);
-        color: var(--text);
-        font: inherit;
-        font-size: var(--text-sm);
-        transition: border-color 160ms var(--ease-out);
-      }
-
-      .search-box {
-        flex: 1;
-        min-inline-size: 0;
-      }
-
-      .search-box:focus,
-      .tag-select:focus {
-        outline: none;
-        border-color: var(--accent);
-      }
-
-      .hud-controls {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 0.4rem;
-      }
-
-      .segmented {
-        display: inline-flex;
-        flex-shrink: 0;
-        padding: 0.15rem;
-        border-radius: 0.42rem;
-        border: 1px solid var(--border);
-        background: var(--bg);
-      }
-
-      .seg-btn,
-      .hud-btn,
-      .read-btn {
-        font: inherit;
-        font-size: var(--text-sm);
-        white-space: nowrap;
-        flex-shrink: 0;
-        cursor: pointer;
-      }
-
-      .seg-btn {
-        border: 0;
-        min-block-size: 1.85rem;
-        padding: 0.22rem 0.65rem;
-        border-radius: 0.3rem;
-        background: transparent;
-        color: var(--muted);
-        font-weight: 500;
-        transition:
-          background-color 150ms var(--ease-out),
-          color 150ms var(--ease-out);
-      }
-
-      .seg-btn.is-active {
-        background: var(--accent);
-        color: var(--accent-fg);
-        font-weight: 600;
-      }
-
-      .hud-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.3rem;
-        min-inline-size: 2.15rem;
-        min-block-size: 2.15rem;
-        padding: 0.3rem 0.7rem;
-        border-radius: 0.375rem;
-        border: 1px solid var(--border);
-        background: var(--bg);
-        color: var(--text);
-        text-decoration: none;
-        font-weight: 500;
-        transition:
-          border-color 160ms var(--ease-out),
-          color 160ms var(--ease-out);
-      }
-
-      .hud-btn:hover {
-        border-color: var(--accent);
-        color: var(--accent);
-      }
-
-      .theme-toggle .theme-option-light {
-        display: none;
-      }
-
-      .theme-toggle .theme-option-dark {
-        display: inline-flex;
-        align-items: center;
-      }
-
-      @media (prefers-color-scheme: dark) {
-        :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-toggle .theme-option-dark {
-          display: none;
-        }
-        :root:not(:has(> head > meta[name="color-scheme"][content="light"])) .theme-toggle .theme-option-light {
-          display: inline-flex;
-          align-items: center;
-        }
-      }
-
-      :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-toggle .theme-option-dark {
-        display: none;
-      }
-
-      :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-toggle .theme-option-light {
-        display: inline-flex;
-        align-items: center;
-      }
-
-      :root:has(> head > meta[name="color-scheme"][content="light"]) .theme-toggle .theme-option-dark {
-        display: inline-flex;
-        align-items: center;
-      }
-
-      :root:has(> head > meta[name="color-scheme"][content="light"]) .theme-toggle .theme-option-light {
-        display: none;
-      }
-
-      .stage-wrap {
-        position: relative;
-        flex: 1;
-        min-block-size: 0;
-        overflow: hidden;
-        touch-action: none;
-        user-select: none;
-      }
-
-      #spatial-canvas {
-        position: relative;
-        z-index: 1;
-        display: block;
-        inline-size: 100%;
-        block-size: 100%;
-      }
-
-      .drawable-layer {
-        position: absolute;
-        inset: 0;
-        z-index: 10;
-        pointer-events: none;
-        overflow: hidden;
-      }
-
-      .native-hic-active .canvas-card {
-        opacity: 0.001;
-      }
-
-      .canvas-card {
-        position: absolute;
-        inset-block-start: 0;
-        inset-inline-start: 0;
-        inline-size: 352px;
-        padding: 1.15rem 1.25rem;
-        border-radius: 0.625rem;
-        border: 1px solid var(--border);
-        background: var(--surface);
-        box-shadow: var(--shadow);
-        pointer-events: auto;
-        user-select: text;
-        transform-origin: 0 0;
-        will-change: transform;
-      }
-
-      @media (max-width: 640px) {
-        .hud-bar {
-          padding: 0.55rem 0.85rem;
-          gap: 0.5rem;
-        }
-        .filter-group {
-          min-inline-size: 10rem;
-        }
-        .hud-controls {
-          inline-size: 100%;
-          overflow-x: auto;
-          flex-wrap: nowrap;
-        }
-        .canvas-card {
-          inline-size: 292px;
-        }
-        .engine-note,
-        .tag-select,
-        #hud-toggle-btn {
-          display: none;
-        }
-      }
-
-      .card-handle {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.5rem;
-        padding-block-end: 0.6rem;
-        margin-block-end: 0.7rem;
-        border-block-end: 1px solid var(--border);
-        font-size: var(--text-sm);
-        font-variant-numeric: tabular-nums;
-        color: var(--muted);
-        cursor: grab;
-      }
-
-      .card-handle:active {
-        cursor: grabbing;
-      }
-
-      .card-cat {
-        color: var(--accent);
-        font-weight: 650;
-      }
-
-      .card-title {
-        margin: 0 0 0.45rem;
-        font-size: var(--text-heading);
-        font-weight: 750;
-        line-height: 1.3;
-        letter-spacing: -0.02em;
-        color: var(--text);
-      }
-
-      .card-desc {
-        margin: 0 0 0.9rem;
-        font-size: var(--text-body);
-        line-height: 1.65;
-        color: var(--muted);
-        display: -webkit-box;
-        -webkit-line-clamp: 3;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-      }
-
-      .card-footer {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.6rem;
-      }
-
-      .card-tags {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 0.45rem;
-      }
-
-      .tag-trigger {
-        padding: 0;
-        border: 0;
-        background: transparent;
-        color: var(--muted);
-        font: inherit;
-        font-size: var(--text-sm);
-        cursor: pointer;
-        transition: color 150ms var(--ease-out);
-      }
-
-      .tag-trigger:hover {
-        color: var(--accent);
-        text-decoration: underline;
-      }
-
-      .read-btn {
-        flex-shrink: 0;
-        min-block-size: 2rem;
-        padding: 0.25rem 0.75rem;
-        border: 0;
-        border-radius: 0.375rem;
-        background: var(--accent);
-        color: var(--accent-fg);
-        font-weight: 600;
-        transition: opacity 150ms var(--ease-out);
-      }
-
-      .read-btn:hover {
-        opacity: 0.9;
-      }
-
-      .status-bar {
-        position: absolute;
-        inset-inline-start: 1rem;
-        inset-block-end: 1rem;
-        z-index: 20;
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        padding: 0.4rem 0.85rem;
-        border-radius: 0.375rem;
-        border: 1px solid var(--border);
-        background: color-mix(in srgb, var(--surface) 92%, transparent);
-        backdrop-filter: blur(10px);
-        font-size: var(--text-sm);
-        font-variant-numeric: tabular-nums;
-        color: var(--muted);
-      }
-
-      .inspector-box {
-        position: absolute;
-        inset-inline-end: 1rem;
-        inset-block-end: 1rem;
-        z-index: 20;
-        inline-size: min(20rem, calc(100% - 2rem));
-        padding: 0.85rem 1rem;
-        border-radius: 0.5rem;
-        border: 1px solid var(--border);
-        background: color-mix(in srgb, var(--surface) 95%, transparent);
-        backdrop-filter: blur(10px);
-        box-shadow: var(--shadow);
-        font-size: var(--text-sm);
-        font-variant-numeric: tabular-nums;
-      }
-
-      .inspector-head {
-        display: flex;
-        justify-content: space-between;
-        font-weight: 700;
-        padding-block-end: 0.45rem;
-        border-block-end: 1px solid var(--border);
-      }
-
-      .inspector-row {
-        display: flex;
-        justify-content: space-between;
-        margin-block-start: 0.38rem;
-        color: var(--muted);
-      }
-
-      .reader-panel {
-        position: absolute;
-        inset-block: 0;
-        inset-inline-end: 0;
-        z-index: 45;
-        inline-size: min(100%, 38rem);
-        display: flex;
-        flex-direction: column;
-        background: var(--surface);
-        border-inline-start: 1px solid var(--border);
-        box-shadow: var(--shadow);
-      }
-
-      .reader-panel[hidden],
-      .inspector-box[hidden] {
-        display: none !important;
-      }
-
-      .reader-top {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.5rem;
-        padding: 0.85rem 1.35rem;
-        border-block-end: 1px solid var(--border);
-      }
-
-      .reader-meta {
-        font-size: var(--text-sm);
-        font-variant-numeric: tabular-nums;
-        color: var(--muted);
-      }
-
-      .reader-scroll {
-        flex: 1;
-        overflow-y: auto;
-        padding: 1.65rem 1.8rem 2.75rem;
-        user-select: text;
-      }
-
-      .reader-heading {
-        margin: 0 0 0.55rem;
-        font-size: var(--text-heading);
-        font-weight: 800;
-        line-height: 1.28;
-      }
-
-      .reader-summary {
-        margin: 0 0 1.35rem;
-        padding-block-end: 1.1rem;
-        border-block-end: 1px solid var(--border);
-        color: var(--muted);
-        font-size: var(--text-body);
-      }
-
-      .reader-prose {
-        font-size: var(--text-body);
-        line-height: 1.82;
-      }
-
-      .reader-prose h1,
-      .reader-prose h2 {
-        margin-block: 1.75rem 0.65rem;
-        font-size: var(--text-heading);
-      }
-
-      .reader-prose h3 {
-        margin-block: 1.35rem 0.5rem;
-        font-size: var(--text-body);
-        font-weight: 700;
-      }
-
-      .reader-prose pre {
-        padding: 0.9rem 1.05rem;
-        border-radius: 0.5rem;
-        overflow-x: auto;
-        border: 1px solid var(--border);
-        font-family: var(--font-code);
-        font-size: var(--text-sm);
-      }
-
-      .reader-prose code {
-        font-family: var(--font-code);
-        font-size: var(--text-sm);
-      }
-
-      .reader-prose blockquote {
-        margin: 1.2rem 0;
-        padding: 0.6rem 0 0.6rem 1rem;
-        border-inline-start: 2px solid var(--accent);
-        color: var(--muted);
-      }
-    </style>
-  </head>
-  <body>
-    <div class="app-shell">
-      <header class="hud-bar">
-        <div class="brand-group">
-          <img src={faviconUrl} alt="" width="28" height="28" />
-          <a class="brand-title" href={classicHomeUrl}>{SITE.subtitle}</a>
-          <span id="engine-note" class="engine-note">空间画布</span>
-        </div>
-
-        <div class="filter-group">
-          <label for="search-box" class="sr-only">搜索画布中的文章</label>
-          <input
-            id="search-box"
-            class="search-box"
-            type="search"
-            placeholder="检索画布中的标题、标签或正文…"
-          />
-          <label for="tag-select" class="sr-only">按标签筛选节点</label>
-          <select id="tag-select" class="tag-select"></select>
-        </div>
-
-        <div class="hud-controls">
-          <div class="segmented" role="group" aria-label="空间排布模式">
-            <button type="button" class="seg-btn is-active" data-layout="constellation">星图</button>
-            <button type="button" class="seg-btn" data-layout="editorial">刊物</button>
-            <button type="button" class="seg-btn" data-layout="timeline">编年</button>
-          </div>
-          <button type="button" id="reset-btn" class="hud-btn">归位</button>
-          <button type="button" id="hud-toggle-btn" class="hud-btn">管线</button>
-          <button type="button" id="canvas-theme-btn" class="hud-btn theme-toggle" title="切换深浅色主题">
-            <span class="theme-option-dark">
-              <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z" />
-              </svg>
-              <span class="sr-only">切换为深色主题</span>
-            </span>
-            <span class="theme-option-light">
-              <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="4" />
-                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-              </svg>
-              <span class="sr-only">切换为浅色主题</span>
-            </span>
+<BaseLayout
+  title="空间画布"
+  description="按主题脉络排布的青境随笔二维阅读桌面，支持拖拽卡片、缩放平移与 HTML-in-Canvas 渐进增强。"
+  totalArticles={posts.length}
+  seasonLabel={seasonLabel}
+>
+  <section class="max-w-[1200px] mx-auto px-5 sm:px-8 py-10">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-stone-200 dark:border-stone-800">
+      <div>
+        <p class="text-xs font-mono-tabular tracking-widest text-[#0E5A54] dark:text-[#4DB6AC]">
+          SPATIAL THINKING CANVAS
+        </p>
+        <h1 class="mt-2 font-display text-3xl font-semibold text-stone-950 dark:text-[#ECE9E1]">
+          空间画布
+        </h1>
+        <p class="mt-1.5 text-sm text-stone-600 dark:text-stone-400">
+          按主题脉络排布的二维阅读桌面。可拖拽任意卡片重新整理位置，或点击文章节点直接进入阅读。
+        </p>
+      </div>
+
+      {/* Workspace Toolbar */}
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="inline-flex items-center gap-1 p-1 bg-stone-200/60 dark:bg-stone-900 rounded-lg" role="group" aria-label="节点筛选">
+          <button
+            type="button"
+            data-canvas-filter="all"
+            aria-pressed="true"
+            class="px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer bg-white dark:bg-[#1B2123] text-stone-950 dark:text-[#ECE9E1] shadow-xs"
+          >
+            全部节点
           </button>
-          <a class="hud-btn" href={classicHomeUrl}>刊物列表 →</a>
+          <button
+            type="button"
+            data-canvas-filter="article"
+            aria-pressed="false"
+            class="px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200"
+          >
+            随笔卡片
+          </button>
+          <button
+            type="button"
+            data-canvas-filter="note"
+            aria-pressed="false"
+            class="px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200"
+          >
+            思考切片
+          </button>
         </div>
-      </header>
 
-      <div id="stage-wrap" class="stage-wrap">
-        <canvas
-          id="spatial-canvas"
-          {...({ content: 'drawable', layoutsubtree: '' } as any)}
-          aria-label="HTML-in-Canvas 空间画布"
-        ></canvas>
-        <div id="drawable-layer" class="drawable-layer"></div>
-
-        <div class="status-bar">
-          <span>拖拽空白平移 · 滚轮缩放 · 按住卡片顶栏排布</span>
-          <strong id="zoom-text" style="color: var(--text);">100%</strong>
+        <div class="inline-flex items-center border border-stone-300 dark:border-stone-700 rounded-lg overflow-hidden bg-white/70 dark:bg-[#14181A]">
+          <button
+            type="button"
+            id="canvas-zoom-out"
+            aria-label="缩小画布"
+            class="p-2 text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
+          >
+            <svg aria-hidden="true" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14" />
+            </svg>
+          </button>
+          <span id="canvas-zoom-label" class="px-2.5 text-xs font-mono-tabular text-stone-600 dark:text-stone-300">
+            100%
+          </span>
+          <button
+            type="button"
+            id="canvas-zoom-in"
+            aria-label="放大画布"
+            class="p-2 text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"
+          >
+            <svg aria-hidden="true" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 12h14" /><path d="M12 5v14" />
+            </svg>
+          </button>
         </div>
 
-        <aside id="inspector-box" class="inspector-box" hidden>
-          <div class="inspector-head">
-            <span>渲染管线</span>
-            <span id="fps-text" style="color: var(--accent);">60 fps</span>
-          </div>
-          <div class="inspector-row"><span>Canvas 属性</span><span>content="drawable"</span></div>
-          <div class="inspector-row"><span>绘制接口</span><span id="api-mode">检测中</span></div>
-          <div class="inspector-row"><span>矩阵同步</span><span id="matrix-mode">DOMMatrix</span></div>
-          <div class="inspector-row"><span>文章节点</span><span>{clientPayload.length}</span></div>
-        </aside>
-
-        <section id="reader-panel" class="reader-panel" hidden aria-label="文章阅读面板">
-          <div class="reader-top">
-            <span id="reader-meta" class="reader-meta"></span>
-            <div style="display: flex; gap: 0.45rem;">
-              <a id="reader-permalink" class="hud-btn" href={classicHomeUrl}>独立页打开</a>
-              <button type="button" id="reader-close" class="read-btn">收起阅读</button>
-            </div>
-          </div>
-          <div class="reader-scroll">
-            <h1 id="reader-heading" class="reader-heading"></h1>
-            <p id="reader-summary" class="reader-summary"></p>
-            <div id="reader-content" class="reader-prose"></div>
-          </div>
-        </section>
+        <button
+          type="button"
+          id="canvas-reset-btn"
+          class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:border-[#0E5A54] dark:hover:border-[#4DB6AC] transition-colors whitespace-nowrap cursor-pointer"
+        >
+          <svg aria-hidden="true" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          <span>重置排布</span>
+        </button>
       </div>
     </div>
 
-    {renderedPosts.map((item) => (
-      <template id={`tpl-post-${item.id}`}>
-        <item.Content />
-      </template>
-    ))}
+    {/* Interactive Pan/Zoom Canvas Viewport */}
+    <div
+      id="spatial-viewport"
+      class="mt-6 relative h-[580px] sm:h-[640px] rounded-xl border border-stone-200 dark:border-stone-800 bg-[#F4F2EC] dark:bg-[#101415] spatial-grid-light dark:spatial-grid-dark overflow-hidden select-none cursor-grab active:cursor-grabbing touch-none"
+    >
+      <canvas
+        id="spatial-canvas"
+        {...({ content: 'drawable', layoutsubtree: '' } as any)}
+        aria-label="HTML-in-Canvas 空间画布"
+        class="absolute inset-0 w-full h-full pointer-events-none z-0"
+      ></canvas>
 
-    <script is:inline define:vars={{ postsData: clientPayload }}>
-      const stage = document.getElementById('stage-wrap');
+      <div id="spatial-world" class="absolute inset-0 origin-top-left z-10 pointer-events-none">
+        <svg
+          id="spatial-edges-svg"
+          width="1200"
+          height="720"
+          class="absolute top-0 left-0 pointer-events-none overflow-visible"
+        ></svg>
+        <div id="spatial-nodes-layer" class="absolute inset-0 pointer-events-none"></div>
+      </div>
+
+      <div class="absolute bottom-4 left-4 right-4 flex items-center justify-between gap-4 text-[11px] font-mono-tabular text-stone-500 dark:text-stone-400 pointer-events-none z-20">
+        <span>拖动画布空白处平移 · 滚轮缩放 · 拖拽卡片调整布局</span>
+        <span id="canvas-engine-badge" class="hidden sm:inline">DOM + SVG 复合层</span>
+      </div>
+    </div>
+  </section>
+
+  <script is:inline define:vars={{ initialNodes, initialEdges }}>
+    (function () {
+      const STORAGE_KEY = 'cyanworld_spatial_positions_v2';
+      const viewport = document.getElementById('spatial-viewport');
       const canvas = document.getElementById('spatial-canvas');
+      const world = document.getElementById('spatial-world');
+      const edgesSvg = document.getElementById('spatial-edges-svg');
+      const nodesLayer = document.getElementById('spatial-nodes-layer');
+      const zoomLabel = document.getElementById('canvas-zoom-label');
+      const zoomInBtn = document.getElementById('canvas-zoom-in');
+      const zoomOutBtn = document.getElementById('canvas-zoom-out');
+      const resetBtn = document.getElementById('canvas-reset-btn');
+      const engineBadge = document.getElementById('canvas-engine-badge');
+      const filterBtns = Array.from(document.querySelectorAll('[data-canvas-filter]'));
+
+      if (!viewport || !canvas || !world || !edgesSvg || !nodesLayer) return;
+
       const ctx = canvas.getContext('2d');
-      const layer = document.getElementById('drawable-layer');
-      const engineNote = document.getElementById('engine-note');
-      const apiMode = document.getElementById('api-mode');
-      const matrixMode = document.getElementById('matrix-mode');
-      const searchBox = document.getElementById('search-box');
-      const tagSelect = document.getElementById('tag-select');
-      const zoomText = document.getElementById('zoom-text');
-      const fpsText = document.getElementById('fps-text');
-      const inspectorBox = document.getElementById('inspector-box');
-
-      const readerPanel = document.getElementById('reader-panel');
-      const readerMeta = document.getElementById('reader-meta');
-      const readerHeading = document.getElementById('reader-heading');
-      const readerSummary = document.getElementById('reader-summary');
-      const readerContent = document.getElementById('reader-content');
-      const readerPermalink = document.getElementById('reader-permalink');
-
-      const metaColorScheme = document.querySelector('meta[name="color-scheme"]');
-      const darkMql = window.matchMedia('(prefers-color-scheme: dark)');
-      const reducedMotionMql = window.matchMedia('(prefers-reduced-motion: reduce)');
-      let prefersDark = darkMql.matches;
-      let prefersReducedMotion = reducedMotionMql.matches;
-
-      darkMql.addEventListener('change', (e) => {
-        prefersDark = e.matches;
-      });
-      reducedMotionMql.addEventListener('change', (e) => {
-        prefersReducedMotion = e.matches;
-      });
-
-      function isDarkActive() {
-        const content = metaColorScheme ? metaColorScheme.content : 'light dark';
-        if (content === 'dark') return true;
-        if (content === 'light') return false;
-        return prefersDark;
-      }
-
-      document.getElementById('canvas-theme-btn')?.addEventListener('click', () => {
-        const current = isDarkActive() ? 'dark' : 'light';
-        const target = current === 'dark' ? 'light' : 'dark';
-        const system = prefersDark ? 'dark' : 'light';
-        try {
-          if (target === system) localStorage.removeItem('color-scheme');
-          else localStorage.setItem('color-scheme', target);
-        } catch {}
-        if (metaColorScheme) {
-          metaColorScheme.content = target === system ? 'light dark' : target;
-        }
-      });
-
       const hasDrawElement =
         typeof CanvasRenderingContext2D !== 'undefined' &&
         typeof CanvasRenderingContext2D.prototype.drawElementImage === 'function';
       const hasRequestPaint =
         typeof HTMLCanvasElement !== 'undefined' &&
         typeof HTMLCanvasElement.prototype.requestPaint === 'function';
-      const hasGetTransform =
-        typeof HTMLCanvasElement !== 'undefined' &&
-        typeof HTMLCanvasElement.prototype.getElementTransform === 'function';
-      const nativeHic = hasDrawElement && hasRequestPaint;
+      const nativeHic = hasDrawElement && hasRequestPaint && Boolean(ctx);
 
-      if (nativeHic) {
-        canvas.appendChild(layer);
-        document.body.classList.add('native-hic-active');
-        engineNote.textContent = '空间画布 · 原生渲染';
-        apiMode.textContent = 'ctx.drawElementImage()';
-        matrixMode.textContent = hasGetTransform ? 'getElementTransform()' : 'DOMMatrix';
-      } else {
-        engineNote.textContent = '空间画布 · 复合层';
-        apiMode.textContent = 'Canvas2D + DOM 层';
-        matrixMode.textContent = 'DOMMatrix 同步';
+      if (nativeHic && engineBadge) {
+        engineBadge.textContent = 'HTML-in-Canvas · drawElementImage';
       }
 
-      const camera = { x: 0, y: 0, tx: 0, ty: 0, zoom: 1, tzoom: 1 };
-      let layout = 'constellation';
-      let currentTag = '全部';
-      let query = '';
-      let showHud = false;
-      const ripples = [];
+      function loadSavedPositions() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : {};
+        } catch {
+          return {};
+        }
+      }
 
-      const effectivePosts =
-        postsData.length > 0
-          ? postsData
-          : [
-              {
-                id: '__empty__',
-                title: '空间画布已就绪',
-                description:
-                  '在 src/content/posts/ 中新增 Markdown 文稿并构建后，每篇文章将在此生成可拖拽节点与共享标签连线。',
-                date: new Date().toISOString().slice(0, 10),
-                category: '提示',
-                tags: ['空间画布'],
-                readingMinutes: 1,
-                wordCount: 0,
-                url: '/blog/',
-                searchText: '空间画布已就绪 暂无文章',
-                isEmptyPlaceholder: true,
-              },
-            ];
+      function savePositions() {
+        try {
+          const map = {};
+          nodes.forEach((n) => {
+            map[n.id] = { x: Math.round(n.x), y: Math.round(n.y) };
+          });
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+        } catch {}
+      }
 
-      const nodes = effectivePosts.map((post, i) => {
-        const el = document.createElement('article');
-        el.setAttribute('drawable', '');
-        el.className = 'canvas-card';
-        const tagsHtml = (post.tags || [])
-          .map((t) => `<button type="button" class="tag-trigger" data-tag="${t}">#${t}</button>`)
-          .join('');
-        const actionBtnHtml = post.isEmptyPlaceholder
-          ? `<a class="hud-btn" href="/blog/">返回列表</a>`
-          : `<button type="button" class="read-btn" data-open="${post.id}">阅读 →</button>`;
-        el.innerHTML = `
-          <div class="card-handle">
-            <span><span class="card-cat">${post.category}</span> · <time>${post.date}</time></span>
-            <span>${post.readingMinutes} 分钟</span>
-          </div>
-          <h2 class="card-title">${post.title}</h2>
-          <p class="card-desc">${post.description}</p>
-          <div class="card-footer">
-            <div class="card-tags">${tagsHtml}</div>
-            ${actionBtnHtml}
-          </div>
-        `;
-        layer.appendChild(el);
-        return {
-          post,
-          el,
-          x: i * 400,
-          y: 0,
-          tx: i * 400,
-          ty: 0,
-          w: 352,
-          h: 215,
-          matched: true,
+      const savedPositions = loadSavedPositions();
+      let nodes = initialNodes.map((n) => {
+        const saved = savedPositions[n.id];
+        if (saved && typeof saved.x === 'number' && typeof saved.y === 'number') {
+          return { ...n, x: saved.x, y: saved.y };
+        }
+        return { ...n };
+      });
+
+      let zoom = 1;
+      let pan = { x: 0, y: 0 };
+      let activeFilter = 'all';
+      let draggingNode = null;
+      let panning = null;
+      const nodeEls = new Map();
+
+      function escapeHtml(str) {
+        return String(str)
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;');
+      }
+
+      function createNodeElements() {
+        nodesLayer.innerHTML = '';
+        nodeEls.clear();
+
+        nodes.forEach((node) => {
+          const isCenter = node.type === 'theme';
+          const isArticle = node.type === 'article';
+          const el = document.createElement('div');
+          el.setAttribute('drawable', '');
+          el.dataset.nodeId = node.id;
+          el.className = [
+            'spatial-node-card pointer-events-auto absolute top-0 left-0 w-[250px] rounded-xl border p-4 transition-shadow duration-150 cursor-move',
+            isCenter
+              ? 'bg-[#0E5A54] dark:bg-[#194945] text-[#F9F8F5] border-[#0E5A54] dark:border-[#4DB6AC]/50 shadow-sm'
+              : isArticle
+                ? 'bg-white dark:bg-[#161B1D] border-stone-200 dark:border-stone-800 hover:border-[#0E5A54]/60 dark:hover:border-[#4DB6AC]/60 shadow-xs'
+                : 'bg-[#F9F8F5] dark:bg-[#131718] border-stone-300/80 dark:border-stone-800',
+          ].join(' ');
+
+          const labelText = isCenter
+            ? 'CORE INDEX'
+            : isArticle
+              ? escapeHtml(node.category || '随笔')
+              : `#${escapeHtml(node.tag || '切片')}`;
+
+          const actionHtml =
+            isArticle && node.href
+              ? `<a href="${escapeHtml(node.href)}" data-node-link aria-label="打开文章 ${escapeHtml(node.title)}" class="inline-flex items-center gap-0.5 text-stone-500 dark:text-stone-400 hover:text-[#0E5A54] dark:hover:text-[#4DB6AC]"><span>阅读</span><svg aria-hidden="true" class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>`
+              : !isCenter && node.href
+                ? `<a href="${escapeHtml(node.href)}" data-node-link aria-label="查看标签 ${escapeHtml(node.tag || '')}" class="inline-flex items-center gap-0.5 text-stone-500 dark:text-stone-400 hover:text-[#0E5A54] dark:hover:text-[#4DB6AC]"><span>查看</span><svg aria-hidden="true" class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>`
+                : '';
+
+          el.innerHTML = `
+            <div class="flex items-center justify-between gap-2 text-[11px] font-mono-tabular">
+              <span class="${isCenter ? 'text-stone-200/90' : 'text-[#0E5A54] dark:text-[#4DB6AC]'}">${labelText}</span>
+              ${actionHtml}
+            </div>
+            <h3 class="mt-1.5 font-display text-[15px] font-semibold leading-snug ${isCenter ? 'text-white' : 'text-stone-900 dark:text-[#ECE9E1]'}">${escapeHtml(node.title)}</h3>
+            <p class="mt-1 text-xs leading-relaxed ${isCenter ? 'text-stone-200/85' : 'text-stone-500 dark:text-stone-400'}">${escapeHtml(node.subtitle)}</p>
+          `;
+
+          el.addEventListener('pointerdown', (e) => {
+            if (e.target.closest('[data-node-link]')) return;
+            e.stopPropagation();
+            draggingNode = {
+              id: node.id,
+              startX: e.clientX,
+              startY: e.clientY,
+              origX: node.x,
+              origY: node.y,
+            };
+          });
+
+          nodesLayer.appendChild(el);
+          nodeEls.set(node.id, el);
+        });
+      }
+
+      function isNodeVisible(node) {
+        return activeFilter === 'all' || node.type === 'theme' || node.type === activeFilter;
+      }
+
+      function renderEdges() {
+        const visibleIds = new Set(nodes.filter(isNodeVisible).map((n) => n.id));
+        const byId = new Map(nodes.map((n) => [n.id, n]));
+        while (edgesSvg.firstChild) edgesSvg.removeChild(edgesSvg.firstChild);
+
+        initialEdges.forEach((edge) => {
+          if (!visibleIds.has(edge.from) || !visibleIds.has(edge.to)) return;
+          const fromNode = byId.get(edge.from);
+          const toNode = byId.get(edge.to);
+          if (!fromNode || !toNode) return;
+
+          const x1 = fromNode.x + 125;
+          const y1 = fromNode.y + 48;
+          const x2 = toNode.x + 125;
+          const y2 = toNode.y + 48;
+          const cx = (x1 + x2) / 2;
+
+          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          path.setAttribute('d', `M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}`);
+          path.setAttribute('fill', 'none');
+          path.setAttribute('stroke', 'currentColor');
+          path.setAttribute('stroke-width', '1.25');
+          path.setAttribute('class', 'text-stone-300 dark:text-stone-700');
+          edgesSvg.appendChild(path);
+        });
+      }
+
+      function renderCanvasFrame() {
+        world.style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`;
+        if (zoomLabel) zoomLabel.textContent = `${Math.round(zoom * 100)}%`;
+
+        nodes.forEach((node) => {
+          const el = nodeEls.get(node.id);
+          if (!el) return;
+          const visible = isNodeVisible(node);
+          el.style.display = visible ? '' : 'none';
+          el.style.transform = `translate(${node.x}px, ${node.y}px)`;
+        });
+
+        renderEdges();
+
+        if (nativeHic && ctx) {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.max(1, Math.floor(viewport.clientWidth * dpr));
+          canvas.height = Math.max(1, Math.floor(viewport.clientHeight * dpr));
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, viewport.clientWidth, viewport.clientHeight);
+          nodes.forEach((node) => {
+            if (!isNodeVisible(node)) return;
+            const el = nodeEls.get(node.id);
+            if (!el) return;
+            ctx.save();
+            ctx.translate(pan.x + node.x * zoom, pan.y + node.y * zoom);
+            ctx.scale(zoom, zoom);
+            try {
+              ctx.drawElementImage(el, 0, 0);
+            } catch {}
+            ctx.restore();
+          });
+        }
+      }
+
+      function fitInitialPan() {
+        const vw = viewport.clientWidth || 1136;
+        if (vw < 1100) {
+          pan.x = Math.round((vw - 1136) / 2);
+        } else {
+          pan.x = 0;
+        }
+      }
+
+      viewport.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.spatial-node-card')) return;
+        panning = {
+          startX: e.clientX,
+          startY: e.clientY,
+          origPanX: pan.x,
+          origPanY: pan.y,
         };
       });
 
-      const tags = ['全部', ...Array.from(new Set(postsData.flatMap((p) => p.tags || [])))];
-      tagSelect.innerHTML = tags
-        .map((t) => `<option value="${t}">${t === '全部' ? '全部标签' : '#' + t}</option>`)
-        .join('');
-
-      tagSelect.addEventListener('change', () => {
-        currentTag = tagSelect.value;
-        filterNodes();
-      });
-
-      function filterNodes() {
-        const q = query.trim().toLowerCase();
-        nodes.forEach((n) => {
-          const tagOk = currentTag === '全部' || (n.post.tags || []).includes(currentTag);
-          const textOk =
-            !q ||
-            n.post.title.toLowerCase().includes(q) ||
-            n.post.description.toLowerCase().includes(q) ||
-            (n.post.searchText || '').toLowerCase().includes(q) ||
-            (n.post.tags || []).some((t) => t.toLowerCase().includes(q));
-          n.matched = tagOk && textOk;
-        });
-      }
-
-      searchBox.addEventListener('input', () => {
-        query = searchBox.value;
-        filterNodes();
-      });
-
-      function layoutNodes(resetCam = true) {
-        const w = stage.clientWidth || 900;
-        const h = stage.clientHeight || 600;
-        const mobile = w < 640;
-        const gap = mobile ? 324 : 416;
-
-        nodes.forEach((n, i) => {
-          n.w = n.el.offsetWidth || (mobile ? 292 : 352);
-          n.h = n.el.offsetHeight || 215;
-          if (layout === 'constellation') {
-            if (nodes.length <= 2) {
-              if (mobile) {
-                n.tx = -n.w / 2;
-                n.ty = (i - (nodes.length - 1) / 2) * (n.h + 36) - n.h / 2;
-              } else {
-                n.tx = (i - (nodes.length - 1) / 2) * gap - n.w / 2;
-                n.ty = -n.h / 2 + (i % 2 === 0 ? -18 : 20);
-              }
-            } else {
-              const ang = (i / nodes.length) * Math.PI * 2 - Math.PI / 2;
-              n.tx = Math.cos(ang) * Math.min(w * 0.3, 320) - n.w / 2;
-              n.ty = Math.sin(ang) * Math.min(h * 0.28, 200) - n.h / 2;
-            }
-          } else if (layout === 'editorial') {
-            const cols = mobile ? 1 : Math.min(2, Math.max(1, nodes.length));
-            const col = i % cols;
-            const row = Math.floor(i / cols);
-            const totalW = cols * n.w + (cols - 1) * 36;
-            n.tx = -totalW / 2 + col * (n.w + 36);
-            n.ty = -120 + row * (n.h + 32);
-          } else {
-            n.tx = (i - (nodes.length - 1) / 2) * gap - n.w / 2;
-            n.ty = -n.h / 2 + 12;
+      viewport.addEventListener('pointermove', (e) => {
+        if (draggingNode) {
+          const dx = (e.clientX - draggingNode.startX) / zoom;
+          const dy = (e.clientY - draggingNode.startY) / zoom;
+          const target = nodes.find((n) => n.id === draggingNode.id);
+          if (target) {
+            target.x = draggingNode.origX + dx;
+            target.y = draggingNode.origY + dy;
+            renderCanvasFrame();
           }
-        });
-
-        if (resetCam) {
-          camera.tx = w / 2;
-          camera.ty = h / 2;
-          camera.tzoom = 1;
+          return;
         }
-      }
-
-      document.querySelectorAll('[data-layout]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          layout = btn.dataset.layout;
-          document.querySelectorAll('[data-layout]').forEach((b) => b.classList.toggle('is-active', b === btn));
-          layoutNodes(true);
-        });
-      });
-
-      document.getElementById('reset-btn').addEventListener('click', () => layoutNodes(true));
-      document.getElementById('hud-toggle-btn').addEventListener('click', () => {
-        showHud = !showHud;
-        inspectorBox.hidden = !showHud;
-      });
-
-      let dragNode = null;
-      let dragOrigin = { x: 0, y: 0, nx: 0, ny: 0 };
-      let panning = false;
-      let panOrigin = { x: 0, y: 0, cx: 0, cy: 0 };
-
-      nodes.forEach((n) => {
-        const handle = n.el.querySelector('.card-handle');
-        handle.addEventListener('pointerdown', (e) => {
-          e.stopPropagation();
-          dragNode = n;
-          handle.setPointerCapture(e.pointerId);
-          dragOrigin = { x: e.clientX, y: e.clientY, nx: n.tx, ny: n.ty };
-        });
-        handle.addEventListener('pointermove', (e) => {
-          if (dragNode !== n) return;
-          n.tx = dragOrigin.nx + (e.clientX - dragOrigin.x) / camera.zoom;
-          n.ty = dragOrigin.ny + (e.clientY - dragOrigin.y) / camera.zoom;
-          n.x = n.tx;
-          n.y = n.ty;
-        });
-        handle.addEventListener('pointerup', () => (dragNode = null));
-        handle.addEventListener('pointercancel', () => (dragNode = null));
-
-        n.el.addEventListener('click', (e) => {
-          const tBtn = e.target.closest('[data-tag]');
-          if (tBtn) {
-            currentTag = tBtn.dataset.tag;
-            tagSelect.value = currentTag;
-            filterNodes();
-            return;
-          }
-          const oBtn = e.target.closest('[data-open]');
-          if (oBtn) {
-            const tpl = document.getElementById(`tpl-post-${n.post.id}`);
-            readerMeta.textContent = `${n.post.date} · ${n.post.category} · 约 ${n.post.wordCount} 字`;
-            readerHeading.textContent = n.post.title;
-            readerSummary.textContent = n.post.description;
-            readerPermalink.href = n.post.url;
-            readerContent.innerHTML = tpl ? tpl.innerHTML : '';
-            const firstH1 = readerContent.firstElementChild;
-            if (firstH1 && firstH1.tagName === 'H1' && firstH1.textContent.trim() === n.post.title.trim()) {
-              firstH1.remove();
-            }
-            readerPanel.hidden = false;
-          }
-        });
-      });
-
-      document.getElementById('reader-close').addEventListener('click', () => (readerPanel.hidden = true));
-
-      stage.addEventListener('pointerdown', (e) => {
-        if (e.target.closest('.canvas-card') || e.target.closest('.reader-panel') || e.target.closest('.inspector-box')) return;
-        panning = true;
-        stage.setPointerCapture(e.pointerId);
-        panOrigin = { x: e.clientX, y: e.clientY, cx: camera.tx, cy: camera.ty };
-        if (!prefersReducedMotion) {
-          const r = stage.getBoundingClientRect();
-          ripples.push({ x: e.clientX - r.left, y: e.clientY - r.top, rad: 6, a: 0.45 });
+        if (panning) {
+          pan.x = panning.origPanX + (e.clientX - panning.startX);
+          pan.y = panning.origPanY + (e.clientY - panning.startY);
+          renderCanvasFrame();
         }
       });
 
-      stage.addEventListener('pointermove', (e) => {
-        if (!panning) return;
-        camera.tx = panOrigin.cx + (e.clientX - panOrigin.x);
-        camera.ty = panOrigin.cy + (e.clientY - panOrigin.y);
-      });
-      stage.addEventListener('pointerup', () => (panning = false));
-      stage.addEventListener('pointercancel', () => (panning = false));
+      function endPointer() {
+        if (draggingNode) {
+          savePositions();
+        }
+        draggingNode = null;
+        panning = null;
+      }
 
-      stage.addEventListener(
+      viewport.addEventListener('pointerup', endPointer);
+      viewport.addEventListener('pointerleave', endPointer);
+      viewport.addEventListener('pointercancel', endPointer);
+
+      viewport.addEventListener(
         'wheel',
         (e) => {
-          if (e.target.closest('.reader-panel')) return;
           e.preventDefault();
-          const r = stage.getBoundingClientRect();
-          const mx = e.clientX - r.left;
-          const my = e.clientY - r.top;
-          const prev = camera.tzoom;
-          const next = Math.min(1.65, Math.max(0.55, prev * (e.deltaY < 0 ? 1.09 : 0.92)));
-          camera.tx = mx - ((mx - camera.tx) / prev) * next;
-          camera.ty = my - ((my - camera.ty) / prev) * next;
-          camera.tzoom = next;
+          const delta = e.deltaY < 0 ? 0.08 : -0.08;
+          zoom = Math.min(1.4, Math.max(0.65, Number((zoom + delta).toFixed(2))));
+          renderCanvasFrame();
         },
         { passive: false }
       );
 
-      let dpr = 1;
-      function resize() {
-        dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.max(1, Math.floor(stage.clientWidth * dpr));
-        canvas.height = Math.max(1, Math.floor(stage.clientHeight * dpr));
-        const first = camera.x === 0 && camera.y === 0;
-        layoutNodes(first);
-        if (first) {
-          camera.x = camera.tx;
-          camera.y = camera.ty;
-        }
-      }
-      new ResizeObserver(resize).observe(stage);
-      resize();
+      zoomInBtn?.addEventListener('click', () => {
+        zoom = Math.min(1.4, Number((zoom + 0.1).toFixed(2)));
+        renderCanvasFrame();
+      });
 
-      function paintScene(now) {
-        const w = stage.clientWidth;
-        const h = stage.clientHeight;
-        const dark = isDarkActive();
-        const accent = dark ? '#5ce0e6' : '#0a666d';
+      zoomOutBtn?.addEventListener('click', () => {
+        zoom = Math.max(0.65, Number((zoom - 0.1).toFixed(2)));
+        renderCanvasFrame();
+      });
 
-        ctx.save();
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ctx.clearRect(0, 0, w, h);
+      resetBtn?.addEventListener('click', () => {
+        nodes = initialNodes.map((n) => ({ ...n }));
+        zoom = 1;
+        pan = { x: 0, y: 0 };
+        fitInitialPan();
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+        } catch {}
+        createNodeElements();
+        renderCanvasFrame();
+      });
 
-        const step = 36 * camera.zoom;
-        const ox = ((camera.x % step) + step) % step;
-        const oy = ((camera.y % step) + step) % step;
-        ctx.fillStyle = dark ? 'rgba(231,240,240,0.1)' : 'rgba(17,28,30,0.1)';
-        for (let x = ox; x < w; x += step) {
-          for (let y = oy; y < h; y += step) {
-            ctx.fillRect(x - 0.75, y - 0.75, 1.5, 1.5);
-          }
-        }
+      const ACTIVE_CLS = ['bg-white', 'dark:bg-[#1B2123]', 'text-stone-950', 'dark:text-[#ECE9E1]', 'shadow-xs'];
+      const INACTIVE_CLS = ['text-stone-600', 'dark:text-stone-400', 'hover:text-stone-900', 'dark:hover:text-stone-200'];
 
-        for (let i = 0; i < nodes.length; i++) {
-          for (let j = i + 1; j < nodes.length; j++) {
-            const a = nodes[i];
-            const b = nodes[j];
-            const shared = (a.post.tags || []).filter((t) => (b.post.tags || []).includes(t));
-            const ax = camera.x + (a.x + a.w / 2) * camera.zoom;
-            const ay = camera.y + (a.y + a.h / 2) * camera.zoom;
-            const bx = camera.x + (b.x + b.w / 2) * camera.zoom;
-            const by = camera.y + (b.y + b.h / 2) * camera.zoom;
-            const cx = (ax + bx) / 2;
-            const cy = Math.min(ay, by) - 56 * camera.zoom;
-
-            ctx.strokeStyle =
-              shared.length > 0
-                ? dark
-                  ? 'rgba(92,224,230,0.34)'
-                  : 'rgba(10,102,109,0.28)'
-                : dark
-                  ? 'rgba(231,240,240,0.09)'
-                  : 'rgba(17,28,30,0.09)';
-            ctx.lineWidth = shared.length > 0 ? 1.6 : 1;
-            ctx.beginPath();
-            ctx.moveTo(ax, ay);
-            ctx.quadraticCurveTo(cx, cy, bx, by);
-            ctx.stroke();
-
-            if (shared.length > 0 && !prefersReducedMotion) {
-              const t = (((now * 0.00028 + i * 0.27) % 1) + 1) % 1;
-              const px = (1 - t) * (1 - t) * ax + 2 * (1 - t) * t * cx + t * t * bx;
-              const py = (1 - t) * (1 - t) * ay + 2 * (1 - t) * t * cy + t * t * by;
-              ctx.fillStyle = accent;
-              ctx.beginPath();
-              ctx.arc(px, py, 3, 0, Math.PI * 2);
-              ctx.fill();
-            }
-          }
-        }
-
-        nodes.forEach((n) => {
-          const sx = camera.x + n.x * camera.zoom;
-          const sy = camera.y + n.y * camera.zoom;
-          const sc = camera.zoom * (n.matched ? 1 : 0.95);
-
-          const m = new DOMMatrix().translate(sx, sy).scale(sc, sc);
-          if (nativeHic) {
-            ctx.save();
-            ctx.globalAlpha = n.matched ? 1 : 0.32;
-            ctx.translate(sx, sy);
-            ctx.scale(sc, sc);
-            try {
-              ctx.drawElementImage(n.el, 0, 0);
-            } catch {}
-            ctx.restore();
-
-            if (hasGetTransform) {
-              try {
-                const tm = canvas.getElementTransform(n.el, new DOMMatrix().scale(dpr, dpr).multiply(m));
-                if (tm) n.el.style.transform = tm.toString();
-              } catch {
-                n.el.style.transform = m.toString();
-              }
-            } else {
-              n.el.style.transform = m.toString();
-            }
-          } else {
-            n.el.style.transform = `translate3d(${sx.toFixed(2)}px, ${sy.toFixed(2)}px, 0) scale(${sc.toFixed(4)})`;
-            n.el.style.opacity = n.matched ? '1' : '0.32';
-          }
-
-          if (showHud) {
-            ctx.strokeStyle = accent;
-            ctx.setLineDash([4, 3]);
-            ctx.strokeRect(sx, sy, n.w * sc, n.h * sc);
-            ctx.setLineDash([]);
-          }
+      filterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeFilter = btn.getAttribute('data-canvas-filter') || 'all';
+          filterBtns.forEach((b) => {
+            const isActive = b === btn;
+            b.setAttribute('aria-pressed', String(isActive));
+            b.classList.remove(...ACTIVE_CLS, ...INACTIVE_CLS);
+            b.classList.add(...(isActive ? ACTIVE_CLS : INACTIVE_CLS));
+          });
+          renderCanvasFrame();
         });
+      });
 
-        for (let i = ripples.length - 1; i >= 0; i--) {
-          const rp = ripples[i];
-          rp.rad += 3.5;
-          rp.a *= 0.92;
-          if (rp.a < 0.02) {
-            ripples.splice(i, 1);
-            continue;
-          }
-          ctx.strokeStyle = accent;
-          ctx.globalAlpha = rp.a;
-          ctx.beginPath();
-          ctx.arc(rp.x, rp.y, rp.rad, 0, Math.PI * 2);
-          ctx.stroke();
-          ctx.globalAlpha = 1;
-        }
-
-        ctx.restore();
-      }
-
-      if (nativeHic) {
-        canvas.addEventListener('paint', () => paintScene(performance.now()));
-      }
-
-      let frames = 0;
-      let lastT = performance.now();
-      function loop(now) {
-        const lerp = prefersReducedMotion ? 1 : 0.16;
-        camera.x += (camera.tx - camera.x) * lerp;
-        camera.y += (camera.ty - camera.y) * lerp;
-        camera.zoom += (camera.tzoom - camera.zoom) * lerp;
-        zoomText.textContent = `${Math.round(camera.zoom * 100)}%`;
-
-        nodes.forEach((n) => {
-          if (dragNode !== n) {
-            n.x += (n.tx - n.x) * lerp;
-            n.y += (n.ty - n.y) * lerp;
-          }
-        });
-
-        frames++;
-        if (now - lastT >= 500) {
-          fpsText.textContent = `${Math.round((frames * 1000) / (now - lastT))} fps`;
-          frames = 0;
-          lastT = now;
-        }
-
-        if (nativeHic) {
-          try {
-            canvas.requestPaint();
-          } catch {
-            paintScene(now);
-          }
-        } else {
-          paintScene(now);
-        }
-        requestAnimationFrame(loop);
-      }
-      requestAnimationFrame(loop);
-    </script>
-  </body>
-</html>
+      fitInitialPan();
+      createNodeElements();
+      renderCanvasFrame();
+    })();
+  </script>
+</BaseLayout>

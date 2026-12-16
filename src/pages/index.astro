@@ -1,118 +1,477 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import PostCard from '../components/PostCard.astro';
+import EditorialImage from '../components/EditorialImage.astro';
 import { SITE, withBase } from '../config/site';
-import { collectTags, getPostMeta, getPublishedPosts, getTagUrl } from '../utils/posts';
+import {
+  collectCategories,
+  collectTags,
+  formatDate,
+  formatSeasonLabel,
+  getCategoryUrl,
+  getIssueNumber,
+  getPostCover,
+  getPostMeta,
+  getPostUrl,
+  getPublishedPosts,
+  getTagUrl,
+} from '../utils/posts';
 
 const posts = await getPublishedPosts({ includePinnedSort: true });
+const enriched = posts.map((post, index) => {
+  const meta = getPostMeta(post.body);
+  const cover = getPostCover(post, { isLead: index === 0 });
+  return {
+    post,
+    issueNumber: getIssueNumber(index, posts.length),
+    date: formatDate(post.data.pubDate),
+    url: getPostUrl(post.id),
+    subtitle: post.data.subtitle ?? post.data.description,
+    meta,
+    cover,
+  };
+});
+
+const lead = enriched[0] ?? null;
+const featured = enriched.slice(1, 4);
 const tags = collectTags(posts);
-const totalWords = posts.reduce((sum, post) => sum + getPostMeta(post.body).wordCount, 0);
+const categories = collectCategories(posts);
+const totalWords = enriched.reduce((acc, item) => acc + item.meta.wordCount, 0);
+const totalMinutes = enriched.reduce((acc, item) => acc + item.meta.readingMinutes, 0);
 const formattedWords = totalWords >= 1000 ? `${(totalWords / 1000).toFixed(1)}k` : `${totalWords}`;
-const categories = Array.from(
-  posts.reduce((map, post) => {
-    map.set(post.data.category, (map.get(post.data.category) ?? 0) + 1);
-    return map;
-  }, new Map<string, number>())
-).sort((a, b) => b[1] - a[1]);
+const seasonLabel = formatSeasonLabel(posts[0]?.data.pubDate);
+const featuredCategoriesLabel = Array.from(new Set(featured.map((f) => f.post.data.category))).join(' · ');
 ---
 
-<BaseLayout description={SITE.description}>
-  <header class="masthead">
-    <div class="masthead-main">
-      <h1>{SITE.subtitle}</h1>
-      <p class="masthead-desc">
-        {SITE.description} 专注清晰排版、原生交互与安静的阅读节奏。
-      </p>
-    </div>
+<BaseLayout description={SITE.description} totalArticles={posts.length} seasonLabel={seasonLabel}>
+  <div class="max-w-[1200px] mx-auto px-5 sm:px-8">
+    {/* 1. Asymmetric Editorial Hero Split */}
+    <section class="py-10 lg:py-16 border-b border-stone-200 dark:border-stone-800">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
+        <div class="lg:col-span-6 flex flex-col justify-between py-2">
+          <div>
+            <p class="text-xs font-mono-tabular tracking-widest text-[#0E5A54] dark:text-[#4DB6AC] mb-4">
+              CYANWORLD JOURNAL · 个人数字刊物
+            </p>
+            <h1 class="font-display text-4xl sm:text-5xl lg:text-[54px] font-semibold tracking-tight text-stone-950 dark:text-[#ECE9E1] leading-[1.12] text-balance">
+              {SITE.subtitle}
+            </h1>
+            <p class="mt-5 text-base sm:text-[17px] leading-[1.75] text-stone-600 dark:text-stone-300 max-w-xl">
+              {SITE.heroDescription}
+            </p>
+          </div>
 
-    <div class="masthead-aside">
-      <svg class="celadon-seal" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-        <circle cx="32" cy="32" r="27" stroke="currentColor" stroke-opacity="0.22" stroke-width="1.25" />
-        <path
-          d="M44 21.2C40.8 18 36.3 16 31.3 16C21.7 16 14.5 23.2 14.5 32C14.5 40.8 21.7 48 31.3 48C36.5 48 41 45.9 44.1 42.5"
-          stroke="currentColor"
-          stroke-width="2.4"
-          stroke-linecap="round"
-        />
-        <circle cx="46.5" cy="32" r="3.4" fill="currentColor" />
-      </svg>
-      <a class="masthead-link" href={withBase('/canvas/')}>进入空间画布 →</a>
-    </div>
-  </header>
+          <div class="mt-8 pt-6 border-t border-stone-200/80 dark:border-stone-800/80 flex flex-wrap items-center gap-4">
+            {lead ? (
+              <a
+                href={lead.url}
+                class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-lg bg-[#0E5A54] dark:bg-[#4DB6AC] text-[#F9F8F5] dark:text-[#0D1011] hover:bg-[#0B4742] dark:hover:bg-[#66C7BE] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E5A54]"
+              >
+                <span>阅读封面随笔</span>
+                <svg aria-hidden="true" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
+                </svg>
+              </a>
+            ) : (
+              <a
+                href={withBase('/about/')}
+                class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-lg bg-[#0E5A54] dark:bg-[#4DB6AC] text-[#F9F8F5] dark:text-[#0D1011] hover:bg-[#0B4742] dark:hover:bg-[#66C7BE] transition-colors whitespace-nowrap shrink-0"
+              >
+                <span>了解刊物</span>
+                <svg aria-hidden="true" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
+                </svg>
+              </a>
+            )}
 
-  <div class="editorial-grid">
-    <section aria-labelledby="latest-posts-heading">
-      <div class="section-bar">
-        <h2 id="latest-posts-heading">最新文章</h2>
-        <a href={withBase('/archive/')}>查看全部归档 →</a>
+            <a
+              href={withBase('/canvas/')}
+              class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium rounded-lg border border-stone-300 dark:border-stone-700 text-stone-800 dark:text-stone-200 hover:border-[#0E5A54] dark:hover:border-[#4DB6AC] hover:text-[#0E5A54] dark:hover:text-[#4DB6AC] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E5A54]"
+            >
+              <svg aria-hidden="true" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
+              </svg>
+              <span>进入空间画布</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6">
+          {lead ? (
+            <a
+              href={lead.url}
+              class="group relative block w-full h-full min-h-[280px] lg:min-h-[380px] rounded-xl overflow-hidden text-left border border-stone-200/80 dark:border-stone-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0E5A54]"
+            >
+              <EditorialImage
+                src={lead.cover.src}
+                alt={lead.post.data.title}
+                aspectClass="w-full h-full min-h-[280px] lg:min-h-[380px]"
+                fallbackTitle={lead.post.data.title}
+                fallbackSubtitle={lead.issueNumber}
+                loading="eager"
+              />
+              <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent flex flex-col justify-end p-6 sm:p-8">
+                <div class="flex items-center gap-2 text-xs font-mono-tabular text-stone-200/90 mb-2">
+                  <span>{lead.issueNumber}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>封面纪行</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{lead.date}</span>
+                </div>
+                <h2 class="font-display text-xl sm:text-2xl font-medium text-white leading-snug">
+                  {lead.post.data.title}
+                </h2>
+              </div>
+            </a>
+          ) : (
+            <div class="relative w-full h-full min-h-[280px] lg:min-h-[380px] rounded-xl overflow-hidden border border-stone-200/80 dark:border-stone-800">
+              <EditorialImage
+                src={withBase('/images/journal/hero-chiangmai.jpg')}
+                alt={SITE.subtitle}
+                aspectClass="w-full h-full min-h-[280px] lg:min-h-[380px]"
+                fallbackTitle={SITE.subtitle}
+                fallbackSubtitle="CYANWORLD JOURNAL"
+                loading="eager"
+              />
+              <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent flex flex-col justify-end p-6 sm:p-8">
+                <p class="text-xs font-mono-tabular text-stone-200/90 mb-2">NEW ISSUE</p>
+                <p class="font-display text-xl sm:text-2xl font-medium text-white leading-snug">
+                  静候第一篇随笔落纸
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
-      {posts.length > 0 ? (
-        <div class="posts-ledger">
-          {posts.map((post) => (
-            <PostCard post={post} />
-          ))}
+      {/* Full-Width Colophon Metrics Strip */}
+      <div class="mt-10 pt-8 border-t border-stone-200/80 dark:border-stone-800/80 grid grid-cols-2 sm:grid-cols-4 gap-6">
+        <div>
+          <p class="text-xs text-stone-500 dark:text-stone-400">收录篇目</p>
+          <p class="mt-1 font-display text-2xl font-semibold text-stone-900 dark:text-[#ECE9E1] tabular-nums">
+            {posts.length} 篇
+          </p>
         </div>
+        <div>
+          <p class="text-xs text-stone-500 dark:text-stone-400">累计字数</p>
+          <p class="mt-1 font-display text-2xl font-semibold text-stone-900 dark:text-[#ECE9E1] tabular-nums">
+            {totalWords.toLocaleString()} 字
+          </p>
+        </div>
+        <div>
+          <p class="text-xs text-stone-500 dark:text-stone-400">阅读总时长</p>
+          <p class="mt-1 font-display text-2xl font-semibold text-stone-900 dark:text-[#ECE9E1] tabular-nums">
+            {totalMinutes} 分钟
+          </p>
+        </div>
+        <div>
+          <p class="text-xs text-stone-500 dark:text-stone-400">栏目脉络</p>
+          <p class="mt-1 font-display text-2xl font-semibold text-stone-900 dark:text-[#ECE9E1] tabular-nums">
+            {categories.length} 个专栏
+          </p>
+        </div>
+      </div>
+    </section>
+
+    {/* 2. Tier 1: Lead Story Editorial Spread */}
+    <section class="py-12 border-b border-stone-200 dark:border-stone-800">
+      <div class="flex items-baseline justify-between mb-6">
+        <h2 class="font-display text-2xl font-semibold text-stone-950 dark:text-[#ECE9E1]">
+          最新随笔
+        </h2>
+        <a
+          href={withBase('/archive/')}
+          class="inline-flex items-center gap-1.5 text-sm text-[#0E5A54] dark:text-[#4DB6AC] hover:underline whitespace-nowrap shrink-0"
+        >
+          <span>查看全部归档</span>
+          <svg aria-hidden="true" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
+          </svg>
+        </a>
+      </div>
+
+      {lead ? (
+        <article class="bg-white/80 dark:bg-[#14181A] border border-stone-200/90 dark:border-stone-800 rounded-xl p-6 sm:p-8 lg:p-10">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-mono-tabular text-stone-500 dark:text-stone-400">
+            <span class="text-[#0E5A54] dark:text-[#4DB6AC] font-medium">
+              {lead.issueNumber}
+            </span>
+            <span aria-hidden="true">·</span>
+            <time datetime={lead.post.data.pubDate.toISOString()}>{lead.date}</time>
+            <span aria-hidden="true">·</span>
+            <span>{lead.post.data.category}</span>
+            <span aria-hidden="true">·</span>
+            <span>约 {lead.meta.wordCount} 字</span>
+            <span aria-hidden="true">·</span>
+            <span>{lead.meta.readingMinutes} 分钟阅读</span>
+            {lead.post.data.pinned && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span class="text-[#0E5A54] dark:text-[#4DB6AC]">置顶</span>
+              </>
+            )}
+          </div>
+
+          <h3 class="mt-4 font-display text-2xl sm:text-3xl font-semibold text-stone-950 dark:text-[#ECE9E1] leading-snug text-balance">
+            <a href={lead.url} class="hover:text-[#0E5A54] dark:hover:text-[#4DB6AC] transition-colors">
+              {lead.post.data.title}
+            </a>
+          </h3>
+
+          {lead.post.data.subtitle && (
+            <p class="mt-2 text-sm sm:text-base text-stone-500 dark:text-stone-400">
+              {lead.post.data.subtitle}
+            </p>
+          )}
+
+          <p class="mt-5 text-[15px] sm:text-base leading-[1.8] text-stone-700 dark:text-stone-300 max-w-3xl">
+            {lead.post.data.description}
+          </p>
+
+          <div class="mt-6 pt-5 border-t border-stone-200/70 dark:border-stone-800/80 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-3 text-xs text-stone-500 dark:text-stone-400">
+              {lead.post.data.tags.map((tag, index) => (
+                <span class="inline-flex items-center gap-3">
+                  <a href={getTagUrl(tag)} class="hover:text-[#0E5A54] dark:hover:text-[#4DB6AC] transition-colors">
+                    #{tag}
+                  </a>
+                  {index < lead.post.data.tags.length - 1 && (
+                    <span aria-hidden="true" class="text-stone-300 dark:text-stone-700">·</span>
+                  )}
+                </span>
+              ))}
+            </div>
+
+            <div class="flex items-center gap-5">
+              <a
+                href={`${lead.url}?autoplay=1#audio-essay-player`}
+                class="inline-flex items-center gap-1.5 text-xs font-medium text-stone-600 dark:text-stone-300 hover:text-[#0E5A54] dark:hover:text-[#4DB6AC] transition-colors whitespace-nowrap shrink-0"
+              >
+                <svg aria-hidden="true" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" />
+                </svg>
+                <span>听有声版 ({lead.meta.audioDuration})</span>
+              </a>
+
+              <a
+                href={lead.url}
+                class="inline-flex items-center gap-1.5 text-sm font-medium text-[#0E5A54] dark:text-[#4DB6AC] hover:underline whitespace-nowrap shrink-0"
+              >
+                <span>阅读全文</span>
+                <svg aria-hidden="true" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14" /><path d="m12 5 7 7-7 7" />
+                </svg>
+              </a>
+            </div>
+          </div>
+        </article>
       ) : (
-        <div class="empty-ledger">
-          <h3 class="empty-ledger-title">尚无已发布文章</h3>
-          <p class="empty-ledger-desc">
-            在 <code>src/content/posts/</code> 目录放入 Markdown 手稿并构建发布后，文章将直接呈现在此处。
+        <div class="bg-white/80 dark:bg-[#14181A] border border-stone-200/90 dark:border-stone-800 rounded-xl p-10 text-center">
+          <h3 class="font-display text-xl font-semibold text-stone-900 dark:text-[#ECE9E1]">尚无已发布文章</h3>
+          <p class="mt-2 text-sm text-stone-600 dark:text-stone-400">
+            在 <code class="font-mono-tabular">src/content/posts/</code> 目录放入 Markdown 文稿并构建发布后，文章将自动呈现在此处。
           </p>
         </div>
       )}
     </section>
 
-    <aside class="index-rail" aria-label="目录与聚合索引">
-      <section class="rail-section">
-        <h2>主题标签</h2>
-        {tags.length > 0 ? (
-          <ul class="rail-list">
-            {tags.map(({ tag, count }) => (
-              <li class="rail-row">
-                <a href={getTagUrl(tag)}>#{tag}</a>
-                <span class="rail-count">{count} 篇</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p class="rail-empty">暂无标签</p>
-        )}
-      </section>
+    {/* 3. Tier 2: Curated Visual Essay Grid (rendered when >= 2 posts exist) */}
+    {featured.length > 0 && (
+      <section class="py-12 border-b border-stone-200 dark:border-stone-800">
+        <div class="flex items-baseline justify-between mb-8">
+          <h2 class="font-display text-2xl font-semibold text-stone-950 dark:text-[#ECE9E1]">
+            精选专栏
+          </h2>
+          {featuredCategoriesLabel && (
+            <span class="text-xs font-mono-tabular text-stone-500 dark:text-stone-400">
+              {featuredCategoriesLabel}
+            </span>
+          )}
+        </div>
 
-      <section class="rail-section">
-        <h2>文章栏目</h2>
-        {categories.length > 0 ? (
-          <ul class="rail-list">
-            {categories.map(([name, count]) => (
-              <li class="rail-row">
-                <span>{name}</span>
-                <span class="rail-count">{count} 篇</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p class="rail-empty">暂无栏目</p>
-        )}
-      </section>
+        <div class:list={['grid grid-cols-1 gap-8', featured.length === 1 ? 'md:grid-cols-2' : featured.length === 2 ? 'md:grid-cols-2' : 'md:grid-cols-3']}>
+          {featured.map((item) => (
+            <article class="group flex flex-col">
+              <a
+                href={item.url}
+                class="block rounded-xl overflow-hidden border border-stone-200/80 dark:border-stone-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0E5A54]"
+              >
+                <EditorialImage
+                  src={item.cover.src}
+                  alt={item.post.data.title}
+                  aspectClass="aspect-[4/3]"
+                  fallbackTitle={item.post.data.title}
+                  fallbackSubtitle={item.post.data.category}
+                />
+              </a>
 
-      <section class="rail-section">
-        <h2>刊物索引</h2>
-        <ul class="rail-list">
-          <li class="rail-row">
-            <span>收录篇目</span>
-            <span class="rail-count">{posts.length} 篇 · {formattedWords} 字</span>
-          </li>
-          <li class="rail-row">
-            <a href={withBase('/canvas/')}>空间画布视图</a>
-            <span class="rail-count">Canvas</span>
-          </li>
-          <li class="rail-row">
-            <a href={withBase('/rss.xml')}>RSS 订阅源</a>
-            <span class="rail-count">XML</span>
-          </li>
-        </ul>
+              <div class="mt-4 flex items-center gap-2 text-xs font-mono-tabular text-stone-500 dark:text-stone-400">
+                <span>{item.post.data.category}</span>
+                <span aria-hidden="true">·</span>
+                <span>{item.date}</span>
+                <span aria-hidden="true">·</span>
+                <span>{item.meta.readingMinutes} 分钟</span>
+              </div>
+
+              <h3 class="mt-2 font-display text-lg font-semibold text-stone-900 dark:text-[#ECE9E1] leading-snug">
+                <a href={item.url} class="group-hover:text-[#0E5A54] dark:group-hover:text-[#4DB6AC] transition-colors">
+                  {item.post.data.title}
+                </a>
+              </h3>
+
+              <p class="mt-2 text-sm leading-[1.7] text-stone-600 dark:text-stone-400 line-clamp-3">
+                {item.post.data.description}
+              </p>
+
+              <div class="mt-auto pt-4 flex items-center justify-between gap-3 text-xs">
+                <span class="text-stone-500 dark:text-stone-400 truncate">
+                  {item.post.data.tags.map((t) => `#${t}`).join(' · ')}
+                </span>
+                <a
+                  href={`${item.url}?autoplay=1#audio-essay-player`}
+                  class="inline-flex items-center gap-1 text-stone-500 dark:text-stone-400 hover:text-[#0E5A54] dark:hover:text-[#4DB6AC] transition-colors whitespace-nowrap shrink-0"
+                >
+                  <svg aria-hidden="true" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3" />
+                  </svg>
+                  <span class="font-mono-tabular">{item.meta.audioDuration}</span>
+                </a>
+              </div>
+            </article>
+          ))}
+        </div>
       </section>
-    </aside>
+    )}
+
+    {/* 4. Tier 3: 70/30 Editorial Catalog & Quiet Sidebar */}
+    <section class="py-12 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12">
+      <div class="lg:col-span-8">
+        <h2 class="font-display text-xl font-semibold text-stone-950 dark:text-[#ECE9E1] pb-4 border-b border-stone-200 dark:border-stone-800">
+          刊物目录索引
+        </h2>
+        {enriched.length > 0 ? (
+          <div class="divide-y divide-stone-200/80 dark:divide-stone-800/80">
+            {enriched.map((item) => (
+              <div class="py-6 flex flex-col sm:flex-row sm:items-baseline justify-between gap-3 sm:gap-8 group">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2 text-xs font-mono-tabular text-stone-500 dark:text-stone-400">
+                    <span>{item.date}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{item.post.data.category}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{item.meta.wordCount} 字</span>
+                  </div>
+                  <h3 class="mt-1.5 font-display text-lg font-medium text-stone-900 dark:text-[#ECE9E1]">
+                    <a href={item.url} class="group-hover:text-[#0E5A54] dark:group-hover:text-[#4DB6AC] transition-colors">
+                      {item.post.data.title}
+                    </a>
+                  </h3>
+                  <p class="mt-1 text-sm text-stone-600 dark:text-stone-400 line-clamp-1">
+                    {item.subtitle}
+                  </p>
+                </div>
+
+                <div class="flex items-center gap-4 shrink-0">
+                  <span class="text-xs font-mono-tabular text-stone-400 dark:text-stone-500">
+                    {item.meta.readingMinutes} 分钟阅读
+                  </span>
+                  <a
+                    href={item.url}
+                    class="text-xs font-medium text-[#0E5A54] dark:text-[#4DB6AC] hover:underline whitespace-nowrap"
+                  >
+                    阅读 →
+                  </a>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p class="py-10 text-sm text-stone-500 dark:text-stone-400">暂无收录篇目。</p>
+        )}
+      </div>
+
+      {/* Clean Unboxed Marginalia Sidebar */}
+      <aside class="lg:col-span-4 space-y-10" aria-label="目录与聚合索引">
+        <div>
+          <h3 class="text-xs font-mono-tabular tracking-widest text-stone-500 dark:text-stone-400 pb-3 border-b border-stone-200 dark:border-stone-800">
+            主题标签
+          </h3>
+          {tags.length > 0 ? (
+            <ul class="mt-3 divide-y divide-stone-200/60 dark:divide-stone-800/60">
+              {tags.map(({ tag, count }) => (
+                <li>
+                  <a
+                    href={getTagUrl(tag)}
+                    class="w-full py-2.5 flex items-center justify-between text-sm text-stone-700 dark:text-stone-300 hover:text-[#0E5A54] dark:hover:text-[#4DB6AC] transition-colors"
+                  >
+                    <span>#{tag}</span>
+                    <span class="font-mono-tabular text-xs text-stone-400 dark:text-stone-500">
+                      {count} 篇
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p class="mt-3 text-xs text-stone-500 dark:text-stone-400">暂无标签</p>
+          )}
+        </div>
+
+        <div>
+          <h3 class="text-xs font-mono-tabular tracking-widest text-stone-500 dark:text-stone-400 pb-3 border-b border-stone-200 dark:border-stone-800">
+            文章栏目
+          </h3>
+          {categories.length > 0 ? (
+            <ul class="mt-3 divide-y divide-stone-200/60 dark:divide-stone-800/60">
+              {categories.map(({ category, count }) => (
+                <li>
+                  <a
+                    href={getCategoryUrl(category)}
+                    class="w-full py-2.5 flex items-center justify-between text-sm text-stone-700 dark:text-stone-300 hover:text-[#0E5A54] dark:hover:text-[#4DB6AC] transition-colors"
+                  >
+                    <span>{category}</span>
+                    <span class="font-mono-tabular text-xs text-stone-400 dark:text-stone-500">
+                      {count} 篇
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p class="mt-3 text-xs text-stone-500 dark:text-stone-400">暂无栏目</p>
+          )}
+        </div>
+
+        <div>
+          <h3 class="text-xs font-mono-tabular tracking-widest text-stone-500 dark:text-stone-400 pb-3 border-b border-stone-200 dark:border-stone-800">
+            刊物索引
+          </h3>
+          <dl class="mt-3 space-y-2.5 text-sm">
+            <div class="flex items-center justify-between">
+              <dt class="text-stone-500 dark:text-stone-400">收录篇目</dt>
+              <dd class="font-mono-tabular text-stone-800 dark:text-stone-200">
+                {posts.length} 篇 · {formattedWords} 字
+              </dd>
+            </div>
+            {lead && (
+              <div class="flex items-center justify-between">
+                <dt class="text-stone-500 dark:text-stone-400">最近更新</dt>
+                <dd class="font-mono-tabular text-stone-800 dark:text-stone-200">
+                  {lead.date}
+                </dd>
+              </div>
+            )}
+            <div class="flex items-center justify-between">
+              <dt class="text-stone-500 dark:text-stone-400">空间视图</dt>
+              <dd>
+                <a href={withBase('/canvas/')} class="text-[#0E5A54] dark:text-[#4DB6AC] hover:underline">
+                  打开画布 →
+                </a>
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </aside>
+    </section>
   </div>
 </BaseLayout>
