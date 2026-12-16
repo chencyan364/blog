@@ -11,7 +11,7 @@ fi
 echo "==> 拉取最新静态产物 (origin/deploy)..."
 git -C "$BLOG_DIR" fetch --depth 1 origin deploy
 git -C "$BLOG_DIR" reset --hard origin/deploy
-git -C "$BLOG_DIR" clean -fd
+git -C "$BLOG_DIR" clean -fd -e restart.sh
 chmod -R a+rX "$BLOG_DIR"
 
 if command -v nginx >/dev/null 2>&1; then
