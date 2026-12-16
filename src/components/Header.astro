@@ -58,35 +58,25 @@ function isCurrent(itemId: string, itemHref: string): boolean {
       })}
     </nav>
 
-    {/* Zone 3: 1 primary action + mobile menu button */}
-    <div class="flex items-center gap-3 shrink-0">
-      <button
-        type="button"
-        data-open-subscribe
-        class="hidden md:inline-flex items-center justify-center px-4 py-2 text-xs font-medium tracking-wide text-[#F9F8F5] dark:text-[#0D1011] bg-[#0E5A54] dark:bg-[#4DB6AC] hover:bg-[#0B4742] dark:hover:bg-[#66C7BE] rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0E5A54]"
-      >
-        订阅刊物
-      </button>
-
-      <button
-        type="button"
-        id="mobile-menu-toggle"
-        aria-expanded="false"
-        aria-controls="mobile-nav-drawer"
-        aria-label="打开导航菜单"
-        class="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg text-stone-700 dark:text-stone-300 hover:bg-stone-200/60 dark:hover:bg-stone-800/70 transition-colors cursor-pointer"
-      >
-        <svg data-icon-open aria-hidden="true" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="4" x2="20" y1="12" y2="12" />
-          <line x1="4" x2="20" y1="6" y2="6" />
-          <line x1="4" x2="20" y1="18" y2="18" />
-        </svg>
-        <svg data-icon-close aria-hidden="true" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M18 6 6 18" />
-          <path d="m6 6 12 12" />
-        </svg>
-      </button>
-    </div>
+    {/* Mobile menu button */}
+    <button
+      type="button"
+      id="mobile-menu-toggle"
+      aria-expanded="false"
+      aria-controls="mobile-nav-drawer"
+      aria-label="打开导航菜单"
+      class="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg text-stone-700 dark:text-stone-300 hover:bg-stone-200/60 dark:hover:bg-stone-800/70 transition-colors cursor-pointer shrink-0"
+    >
+      <svg data-icon-open aria-hidden="true" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="4" x2="20" y1="12" y2="12" />
+        <line x1="4" x2="20" y1="6" y2="6" />
+        <line x1="4" x2="20" y1="18" y2="18" />
+      </svg>
+      <svg data-icon-close aria-hidden="true" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 6 6 18" />
+        <path d="m6 6 12 12" />
+      </svg>
+    </button>
   </div>
 
   {/* Mobile Drawer */}
@@ -114,16 +104,6 @@ function isCurrent(itemId: string, itemHref: string): boolean {
         );
       })}
     </nav>
-    <div class="pt-2 border-t border-stone-200/80 dark:border-stone-800/80">
-      <button
-        type="button"
-        data-open-subscribe
-        id="mobile-subscribe-btn"
-        class="w-full py-2.5 px-4 text-sm font-medium text-[#F9F8F5] dark:text-[#0D1011] bg-[#0E5A54] dark:bg-[#4DB6AC] rounded-lg cursor-pointer"
-      >
-        订阅刊物
-      </button>
-    </div>
   </div>
 </header>
 
@@ -132,7 +112,6 @@ function isCurrent(itemId: string, itemHref: string): boolean {
   const drawer = document.getElementById('mobile-nav-drawer');
   const iconOpen = toggleBtn?.querySelector('[data-icon-open]');
   const iconClose = toggleBtn?.querySelector('[data-icon-close]');
-  const mobileSubBtn = document.getElementById('mobile-subscribe-btn');
 
   function setDrawerOpen(open: boolean) {
     if (!toggleBtn || !drawer) return;
@@ -145,9 +124,5 @@ function isCurrent(itemId: string, itemHref: string): boolean {
 
   toggleBtn?.addEventListener('click', () => {
     setDrawerOpen(drawer ? drawer.hidden : false);
-  });
-
-  mobileSubBtn?.addEventListener('click', () => {
-    setDrawerOpen(false);
   });
 </script>

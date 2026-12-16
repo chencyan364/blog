@@ -4,7 +4,6 @@ import Header from '../components/Header.astro';
 import UtilityRibbon from '../components/UtilityRibbon.astro';
 import Footer from '../components/Footer.astro';
 import SearchDialog from '../components/SearchDialog.astro';
-import SubscribeDialog from '../components/SubscribeDialog.astro';
 import { SITE, toAbsoluteUrl, withBase } from '../config/site';
 import { formatSeasonLabel, getPublishedPosts } from '../utils/posts';
 
@@ -105,6 +104,5 @@ const canonicalUrl = new URL(currentPath, SITE.siteUrl).toString();
     </div>
 
     <SearchDialog />
-    <SubscribeDialog />
   </body>
 </html>
