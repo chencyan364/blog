@@ -1,0 +1,314 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light dark"><script>
+      try {
+        var saved = localStorage.getItem('color-scheme') || localStorage.getItem('cyanworld_theme');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var isDark = saved === 'dark' || (saved !== 'light' && prefersDark);
+        document.documentElement.classList.toggle('dark', isDark);
+        if (saved === 'light' || saved === 'dark') {
+          var meta = document.querySelector('meta[name="color-scheme"]');
+          if (meta) meta.setAttribute('content', saved);
+        }
+      } catch (e) {}
+    </script><title>空间画布 | 青境随笔</title><meta name="description" content="按主题脉络排布的青境随笔二维阅读桌面，支持拖拽卡片、缩放平移与 HTML-in-Canvas 渐进增强。"><meta name="author" content="Chen"><link rel="canonical" href="https://cyanworld.me/blog/canvas/"><link rel="icon" type="image/svg+xml" href="/blog/favicon.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=JetBrains+Mono:wght@400;500&family=Noto+Serif+SC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="alternate" type="application/rss+xml" title="青境随笔 RSS" href="https://cyanworld.me/blog/rss.xml"><meta property="og:site_name" content="青境随笔 | Cyanworld Journal"><meta property="og:type" content="website"><meta property="og:title" content="空间画布 | 青境随笔"><meta property="og:description" content="按主题脉络排布的青境随笔二维阅读桌面，支持拖拽卡片、缩放平移与 HTML-in-Canvas 渐进增强。"><meta property="og:url" content="https://cyanworld.me/blog/canvas/"><meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="/blog/_astro/BaseLayout.B0ZTi5b7.css"></head><body class="antialiased selection:bg-[#0E5A54]/15 selection:text-[#0E5A54] dark:selection:bg-[#4DB6AC]/20 dark:selection:text-[#80CBC4]"><a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#0E5A54] focus:text-[#F9F8F5] focus:text-sm">跳到正文</a><div class="min-h-screen flex flex-col bg-[#F9F8F5] dark:bg-[#0D1011] text-[#171A1C] dark:text-[#ECE9E1]"><header class="border-b border-stone-200/90 dark:border-stone-800/90 bg-[#F9F8F5] dark:bg-[#0D1011]"><div class="max-w-[1200px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-8"><a href="/blog/" class="font-display text-xl sm:text-[22px] font-semibold tracking-tight text-stone-900 dark:text-[#ECE9E1] hover:text-[#0E5A54] dark:hover:text-[#4DB6AC] transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0E5A54]">青境随笔</a><nav aria-label="主导航" class="hidden md:flex items-center gap-7 text-sm font-medium text-stone-600 dark:text-stone-400"><a href="/blog/" class="relative py-1.5 whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0E5A54] hover:text-stone-900 dark:hover:text-stone-200">文章<span aria-hidden="true" class="absolute left-0 right-0 bottom-0 h-[1.5px] bg-[#0E5A54] dark:bg-[#4DB6AC] transition-opacity duration-150 opacity-0"></span></a><a href="/blog/archive/" class="relative py-1.5 whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0E5A54] hover:text-stone-900 dark:hover:text-stone-200">归档<span aria-hidden="true" class="absolute left-0 right-0 bottom-0 h-[1.5px] bg-[#0E5A54] dark:bg-[#4DB6AC] transition-opacity duration-150 opacity-0"></span></a><a href="/blog/tags/" class="relative py-1.5 whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0E5A54] hover:text-stone-900 dark:hover:text-stone-200">标签<span aria-hidden="true" class="absolute left-0 right-0 bottom-0 h-[1.5px] bg-[#0E5A54] dark:bg-[#4DB6AC] transition-opacity duration-150 opacity-0"></span></a><a href="/blog/canvas/" aria-current="page" class="relative py-1.5 whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0E5A54] text-stone-950 dark:text-[#ECE9E1]">空间画布<span aria-hidden="true" class="absolute left-0 right-0 bottom-0 h-[1.5px] bg-[#0E5A54] dark:bg-[#4DB6AC] transition-opacity duration-150 opacity-100"></span></a><a href="/blog/about/" class="relative py-1.5 whitespace-nowrap shrink-0 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0E5A54] hover:text-stone-900 dark:hover:text-stone-200">关于<span aria-hidden="true" class="absolute left-0 right-0 bottom-0 h-[1.5px] bg-[#0E5A54] dark:bg-[#4DB6AC] transition-opacity duration-150 opacity-0"></span></a></nav><button type="button" id="mobile-menu-toggle" aria-expanded="false" aria-controls="mobile-nav-drawer" aria-label="打开导航菜单" class="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg text-stone-700 dark:text-stone-300 hover:bg-stone-200/60 dark:hover:bg-stone-800/70 transition-colors cursor-pointer shrink-0"><svg data-icon-open aria-hidden="true" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="20" y1="12" y2="12"></line><line x1="4" x2="20" y1="6" y2="6"></line><line x1="4" x2="20" y1="18" y2="18"></line></svg><svg data-icon-close aria-hidden="true" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div><div id="mobile-nav-drawer" hidden class="md:hidden border-t border-stone-200/80 dark:border-stone-800/80 px-5 py-4 space-y-2 bg-[#F9F8F5] dark:bg-[#0D1011]"><nav aria-label="移动端导航" class="flex flex-col space-y-1"><a href="/blog/" class="text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-stone-700 dark:text-stone-300 hover:bg-stone-200/40 dark:hover:bg-stone-800/40">文章</a><a href="/blog/archive/" class="text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-stone-700 dark:text-stone-300 hover:bg-stone-200/40 dark:hover:bg-stone-800/40">归档</a><a href="/blog/tags/" class="text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-stone-700 dark:text-stone-300 hover:bg-stone-200/40 dark:hover:bg-stone-800/40">标签</a><a href="/blog/canvas/" aria-current="page" class="text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors bg-stone-200/70 dark:bg-stone-800/70 text-[#0E5A54] dark:text-[#4DB6AC]">空间画布</a><a href="/blog/about/" class="text-left px-3 py-2.5 rounded-lg text-sm font-medium transition-colors text-stone-700 dark:text-stone-300 hover:bg-stone-200/40 dark:hover:bg-stone-800/40">关于</a></nav></div></header><script type="module">var e=document.getElementById(`mobile-menu-toggle`),t=document.getElementById(`mobile-nav-drawer`),n=e?.querySelector(`[data-icon-open]`),r=e?.querySelector(`[data-icon-close]`);function i(i){e&&t&&(t.hidden=!i,e.setAttribute(`aria-expanded`,String(i)),e.setAttribute(`aria-label`,i?`关闭导航菜单`:`打开导航菜单`),n?.classList.toggle(`hidden`,i),r?.classList.toggle(`hidden`,!i))}e?.addEventListener(`click`,()=>{i(t?t.hidden:!1)});</script><div class="border-b border-stone-200/70 dark:border-stone-800/80 bg-[#F4F2EC]/70 dark:bg-[#121618]/80"><div class="max-w-[1200px] mx-auto px-5 sm:px-8 h-11 flex items-center justify-between gap-4 text-xs text-stone-600 dark:text-stone-400"><div class="flex items-center gap-3 min-w-0"><span class="font-mono-tabular tracking-wider text-stone-500 dark:text-stone-400 whitespace-nowrap shrink-0">VOL. 04 · 2026 冬</span><span aria-hidden="true" class="text-stone-300 dark:text-stone-700 hidden sm:inline">/</span><span class="hidden sm:inline truncate text-stone-500 dark:text-stone-400">Cyanworld Journal · 收录 1 篇随笔与有声朗读</span></div><div class="flex items-center gap-3 sm:gap-5 shrink-0"><a id="ribbon-audio-indicator" href="#audio-essay-player" hidden class="items-center gap-1.5 text-[#0E5A54] dark:text-[#4DB6AC] hover:underline whitespace-nowrap shrink-0"><svg aria-hidden="true" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"></path><path d="M16 9a5 5 0 0 1 0 6"></path><path d="M19.364 18.364a9 9 0 0 0 0-12.728"></path></svg><span id="ribbon-audio-text" class="max-w-[180px] truncate"></span></a><button type="button" id="open-search-btn" data-open-search class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-md text-stone-600 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white hover:bg-stone-200/60 dark:hover:bg-stone-800/70 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0E5A54]" aria-label="搜索文章，快捷键斜杠"><svg aria-hidden="true" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span>搜索</span><kbd class="hidden sm:inline-block font-mono-tabular text-[11px] text-stone-400 dark:text-stone-500">/</kbd></button><span aria-hidden="true" class="text-stone-300 dark:text-stone-700">·</span><button type="button" id="theme-toggle-btn" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-stone-600 dark:text-stone-300 hover:text-stone-950 dark:hover:text-white hover:bg-stone-200/60 dark:hover:bg-stone-800/70 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#0E5A54]" aria-label="切换深浅色模式"><svg data-theme-sun aria-hidden="true" class="w-3.5 h-3.5 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg><svg data-theme-moon aria-hidden="true" class="w-3.5 h-3.5 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path></svg><span class="hidden dark:inline">浅色</span><span class="inline dark:hidden">深色</span></button></div></div></div><script type="module">var e=document.getElementById(`theme-toggle-btn`),t=document.querySelector(`meta[name="color-scheme"]`),n=window.matchMedia(`(prefers-color-scheme: dark)`);function r(r,i){document.documentElement.classList.toggle(`dark`,r);let a=n.matches;if(e&&e.setAttribute(`aria-label`,r?`切换到浅色模式`:`切换到深色模式`),t&&(t.content=i&&r!==a?r?`dark`:`light`:`light dark`),i)try{if(r===a)localStorage.removeItem(`color-scheme`),localStorage.removeItem(`cyanworld_theme`);else{let e=r?`dark`:`light`;localStorage.setItem(`color-scheme`,e),localStorage.setItem(`cyanworld_theme`,e)}}catch{}}function i(){try{let e=localStorage.getItem(`color-scheme`)||localStorage.getItem(`cyanworld_theme`);return e===`light`||e===`dark`?e:null}catch{return null}}e?.addEventListener(`click`,()=>{r(!document.documentElement.classList.contains(`dark`),!0)}),n.addEventListener(`change`,e=>{i()||r(e.matches,!1)}),window.addEventListener(`storage`,e=>{if(e.key===`color-scheme`||e.key===`cyanworld_theme`||e.key===null){let e=i();r(e?e===`dark`:n.matches,!1)}});var a=document.documentElement.classList.contains(`dark`);e&&e.setAttribute(`aria-label`,a?`切换到浅色模式`:`切换到深色模式`),window.addEventListener(`cyanworld:audio-status`,e=>{let t=e.detail,n=document.getElementById(`ribbon-audio-indicator`),r=document.getElementById(`ribbon-audio-text`);n&&r&&(t?.active?(t.href&&(n.href=t.href),r.textContent=`${t.playing?`正在朗读：`:`已暂停：`}${t.title}`,n.hidden=!1,n.classList.add(`md:inline-flex`)):(n.hidden=!0,n.classList.remove(`md:inline-flex`)))});</script><main id="main-content" class="flex-1"><section class="max-w-[1200px] mx-auto px-5 sm:px-8 py-10"><div class="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-stone-200 dark:border-stone-800"><div><p class="text-xs font-mono-tabular tracking-widest text-[#0E5A54] dark:text-[#4DB6AC]">SPATIAL THINKING CANVAS</p><h1 class="mt-2 font-display text-3xl font-semibold text-stone-950 dark:text-[#ECE9E1]">空间画布</h1><p class="mt-1.5 text-sm text-stone-600 dark:text-stone-400">按主题脉络排布的二维阅读桌面。可拖拽任意卡片重新整理位置，或点击文章节点直接进入阅读。</p></div><div class="flex flex-wrap items-center gap-3"><div class="inline-flex items-center gap-1 p-1 bg-stone-200/60 dark:bg-stone-900 rounded-lg" role="group" aria-label="节点筛选"><button type="button" data-canvas-filter="all" aria-pressed="true" class="px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer bg-white dark:bg-[#1B2123] text-stone-950 dark:text-[#ECE9E1] shadow-xs">全部节点</button><button type="button" data-canvas-filter="article" aria-pressed="false" class="px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200">随笔卡片</button><button type="button" data-canvas-filter="note" aria-pressed="false" class="px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200">思考切片</button></div><div class="inline-flex items-center border border-stone-300 dark:border-stone-700 rounded-lg overflow-hidden bg-white/70 dark:bg-[#14181A]"><button type="button" id="canvas-zoom-out" aria-label="缩小画布" class="p-2 text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"><svg aria-hidden="true" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path></svg></button><span id="canvas-zoom-label" class="px-2.5 text-xs font-mono-tabular text-stone-600 dark:text-stone-300">100%</span><button type="button" id="canvas-zoom-in" aria-label="放大画布" class="p-2 text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 cursor-pointer"><svg aria-hidden="true" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></button></div><button type="button" id="canvas-reset-btn" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-stone-300 dark:border-stone-700 text-stone-700 dark:text-stone-300 hover:border-[#0E5A54] dark:hover:border-[#4DB6AC] transition-colors whitespace-nowrap cursor-pointer"><svg aria-hidden="true" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg><span>重置排布</span></button></div></div><div id="spatial-viewport" class="mt-6 relative h-[580px] sm:h-[640px] rounded-xl border border-stone-200 dark:border-stone-800 bg-[#F4F2EC] dark:bg-[#101415] spatial-grid-light dark:spatial-grid-dark overflow-hidden select-none cursor-grab active:cursor-grabbing touch-none"><canvas id="spatial-canvas" content="drawable" layoutsubtree aria-label="HTML-in-Canvas 空间画布" class="absolute inset-0 w-full h-full pointer-events-none z-0"></canvas><div id="spatial-world" class="absolute inset-0 origin-top-left z-10 pointer-events-none"><svg id="spatial-edges-svg" width="1200" height="720" class="absolute top-0 left-0 pointer-events-none overflow-visible"></svg><div id="spatial-nodes-layer" class="absolute inset-0 pointer-events-none"></div></div><div class="absolute bottom-4 left-4 right-4 flex items-center justify-between gap-4 text-[11px] font-mono-tabular text-stone-500 dark:text-stone-400 pointer-events-none z-20"><span>拖动画布空白处平移 · 滚轮缩放 · 拖拽卡片调整布局</span><span id="canvas-engine-badge" class="hidden sm:inline">DOM + SVG 复合层</span></div></div></section><script>(function(){const initialNodes = [{"id":"node-center","type":"theme","title":"青境随笔 · 思维星图","subtitle":"随笔 · 共 1 篇随笔","x":440,"y":230},{"id":"node-art-chiang-mai-trip-with-grok-bot","type":"article","title":"清迈旅行，我是怎么用 Grok Bot 的","subtitle":"2026-12-15 · 随笔 · 5 分钟","x":95,"y":155,"category":"随笔","href":"/blog/posts/chiang-mai-trip-with-grok-bot/"},{"id":"node-tag-0","type":"note","title":"旅行 · 主题切片","subtitle":"关联 1 篇随笔 · 点击按标签检索","x":790,"y":110,"tag":"旅行","href":"/blog/tags/%E6%97%85%E8%A1%8C/"},{"id":"node-tag-1","type":"note","title":"清迈 · 主题切片","subtitle":"关联 1 篇随笔 · 点击按标签检索","x":790,"y":315,"tag":"清迈","href":"/blog/tags/%E6%B8%85%E8%BF%88/"}];
+const initialEdges = [{"id":"e-center-node-art-chiang-mai-trip-with-grok-bot","from":"node-center","to":"node-art-chiang-mai-trip-with-grok-bot"},{"id":"e-node-tag-0-chiang-mai-trip-with-grok-bot","from":"node-art-chiang-mai-trip-with-grok-bot","to":"node-tag-0"},{"id":"e-node-tag-1-chiang-mai-trip-with-grok-bot","from":"node-art-chiang-mai-trip-with-grok-bot","to":"node-tag-1"}];
+
+    (function () {
+      const STORAGE_KEY = 'cyanworld_spatial_positions_v2';
+      const viewport = document.getElementById('spatial-viewport');
+      const canvas = document.getElementById('spatial-canvas');
+      const world = document.getElementById('spatial-world');
+      const edgesSvg = document.getElementById('spatial-edges-svg');
+      const nodesLayer = document.getElementById('spatial-nodes-layer');
+      const zoomLabel = document.getElementById('canvas-zoom-label');
+      const zoomInBtn = document.getElementById('canvas-zoom-in');
+      const zoomOutBtn = document.getElementById('canvas-zoom-out');
+      const resetBtn = document.getElementById('canvas-reset-btn');
+      const engineBadge = document.getElementById('canvas-engine-badge');
+      const filterBtns = Array.from(document.querySelectorAll('[data-canvas-filter]'));
+
+      if (!viewport || !canvas || !world || !edgesSvg || !nodesLayer) return;
+
+      const ctx = canvas.getContext('2d');
+      const hasDrawElement =
+        typeof CanvasRenderingContext2D !== 'undefined' &&
+        typeof CanvasRenderingContext2D.prototype.drawElementImage === 'function';
+      const hasRequestPaint =
+        typeof HTMLCanvasElement !== 'undefined' &&
+        typeof HTMLCanvasElement.prototype.requestPaint === 'function';
+      const nativeHic = hasDrawElement && hasRequestPaint && Boolean(ctx);
+
+      if (nativeHic && engineBadge) {
+        engineBadge.textContent = 'HTML-in-Canvas · drawElementImage';
+      }
+
+      function loadSavedPositions() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : {};
+        } catch {
+          return {};
+        }
+      }
+
+      function savePositions() {
+        try {
+          const map = {};
+          nodes.forEach((n) => {
+            map[n.id] = { x: Math.round(n.x), y: Math.round(n.y) };
+          });
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+        } catch {}
+      }
+
+      const savedPositions = loadSavedPositions();
+      let nodes = initialNodes.map((n) => {
+        const saved = savedPositions[n.id];
+        if (saved && typeof saved.x === 'number' && typeof saved.y === 'number') {
+          return { ...n, x: saved.x, y: saved.y };
+        }
+        return { ...n };
+      });
+
+      let zoom = 1;
+      let pan = { x: 0, y: 0 };
+      let activeFilter = 'all';
+      let draggingNode = null;
+      let panning = null;
+      const nodeEls = new Map();
+
+      function escapeHtml(str) {
+        return String(str)
+          .replaceAll('&', '&amp;')
+          .replaceAll('<', '&lt;')
+          .replaceAll('>', '&gt;')
+          .replaceAll('"', '&quot;');
+      }
+
+      function createNodeElements() {
+        nodesLayer.innerHTML = '';
+        nodeEls.clear();
+
+        nodes.forEach((node) => {
+          const isCenter = node.type === 'theme';
+          const isArticle = node.type === 'article';
+          const el = document.createElement('div');
+          el.setAttribute('drawable', '');
+          el.dataset.nodeId = node.id;
+          el.className = [
+            'spatial-node-card pointer-events-auto absolute top-0 left-0 w-[250px] rounded-xl border p-4 transition-shadow duration-150 cursor-move',
+            isCenter
+              ? 'bg-[#0E5A54] dark:bg-[#194945] text-[#F9F8F5] border-[#0E5A54] dark:border-[#4DB6AC]/50 shadow-sm'
+              : isArticle
+                ? 'bg-white dark:bg-[#161B1D] border-stone-200 dark:border-stone-800 hover:border-[#0E5A54]/60 dark:hover:border-[#4DB6AC]/60 shadow-xs'
+                : 'bg-[#F9F8F5] dark:bg-[#131718] border-stone-300/80 dark:border-stone-800',
+          ].join(' ');
+
+          const labelText = isCenter
+            ? 'CORE INDEX'
+            : isArticle
+              ? escapeHtml(node.category || '随笔')
+              : `#${escapeHtml(node.tag || '切片')}`;
+
+          const actionHtml =
+            isArticle && node.href
+              ? `<a href="${escapeHtml(node.href)}" data-node-link aria-label="打开文章 ${escapeHtml(node.title)}" class="inline-flex items-center gap-0.5 text-stone-500 dark:text-stone-400 hover:text-[#0E5A54] dark:hover:text-[#4DB6AC]"><span>阅读</span><svg aria-hidden="true" class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>`
+              : !isCenter && node.href
+                ? `<a href="${escapeHtml(node.href)}" data-node-link aria-label="查看标签 ${escapeHtml(node.tag || '')}" class="inline-flex items-center gap-0.5 text-stone-500 dark:text-stone-400 hover:text-[#0E5A54] dark:hover:text-[#4DB6AC]"><span>查看</span><svg aria-hidden="true" class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>`
+                : '';
+
+          el.innerHTML = `
+            <div class="flex items-center justify-between gap-2 text-[11px] font-mono-tabular">
+              <span class="${isCenter ? 'text-stone-200/90' : 'text-[#0E5A54] dark:text-[#4DB6AC]'}">${labelText}</span>
+              ${actionHtml}
+            </div>
+            <h3 class="mt-1.5 font-display text-[15px] font-semibold leading-snug ${isCenter ? 'text-white' : 'text-stone-900 dark:text-[#ECE9E1]'}">${escapeHtml(node.title)}</h3>
+            <p class="mt-1 text-xs leading-relaxed ${isCenter ? 'text-stone-200/85' : 'text-stone-500 dark:text-stone-400'}">${escapeHtml(node.subtitle)}</p>
+          `;
+
+          el.addEventListener('pointerdown', (e) => {
+            if (e.target.closest('[data-node-link]')) return;
+            e.stopPropagation();
+            draggingNode = {
+              id: node.id,
+              startX: e.clientX,
+              startY: e.clientY,
+              origX: node.x,
+              origY: node.y,
+            };
+          });
+
+          nodesLayer.appendChild(el);
+          nodeEls.set(node.id, el);
+        });
+      }
+
+      function isNodeVisible(node) {
+        return activeFilter === 'all' || node.type === 'theme' || node.type === activeFilter;
+      }
+
+      function renderEdges() {
+        const visibleIds = new Set(nodes.filter(isNodeVisible).map((n) => n.id));
+        const byId = new Map(nodes.map((n) => [n.id, n]));
+        while (edgesSvg.firstChild) edgesSvg.removeChild(edgesSvg.firstChild);
+
+        initialEdges.forEach((edge) => {
+          if (!visibleIds.has(edge.from) || !visibleIds.has(edge.to)) return;
+          const fromNode = byId.get(edge.from);
+          const toNode = byId.get(edge.to);
+          if (!fromNode || !toNode) return;
+
+          const x1 = fromNode.x + 125;
+          const y1 = fromNode.y + 48;
+          const x2 = toNode.x + 125;
+          const y2 = toNode.y + 48;
+          const cx = (x1 + x2) / 2;
+
+          const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          path.setAttribute('d', `M ${x1} ${y1} C ${cx} ${y1}, ${cx} ${y2}, ${x2} ${y2}`);
+          path.setAttribute('fill', 'none');
+          path.setAttribute('stroke', 'currentColor');
+          path.setAttribute('stroke-width', '1.25');
+          path.setAttribute('class', 'text-stone-300 dark:text-stone-700');
+          edgesSvg.appendChild(path);
+        });
+      }
+
+      function renderCanvasFrame() {
+        world.style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`;
+        if (zoomLabel) zoomLabel.textContent = `${Math.round(zoom * 100)}%`;
+
+        nodes.forEach((node) => {
+          const el = nodeEls.get(node.id);
+          if (!el) return;
+          const visible = isNodeVisible(node);
+          el.style.display = visible ? '' : 'none';
+          el.style.transform = `translate(${node.x}px, ${node.y}px)`;
+        });
+
+        renderEdges();
+
+        if (nativeHic && ctx) {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.max(1, Math.floor(viewport.clientWidth * dpr));
+          canvas.height = Math.max(1, Math.floor(viewport.clientHeight * dpr));
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, viewport.clientWidth, viewport.clientHeight);
+          nodes.forEach((node) => {
+            if (!isNodeVisible(node)) return;
+            const el = nodeEls.get(node.id);
+            if (!el) return;
+            ctx.save();
+            ctx.translate(pan.x + node.x * zoom, pan.y + node.y * zoom);
+            ctx.scale(zoom, zoom);
+            try {
+              ctx.drawElementImage(el, 0, 0);
+            } catch {}
+            ctx.restore();
+          });
+        }
+      }
+
+      function fitInitialPan() {
+        const vw = viewport.clientWidth || 1136;
+        if (vw < 1100) {
+          pan.x = Math.round((vw - 1136) / 2);
+        } else {
+          pan.x = 0;
+        }
+      }
+
+      viewport.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.spatial-node-card')) return;
+        panning = {
+          startX: e.clientX,
+          startY: e.clientY,
+          origPanX: pan.x,
+          origPanY: pan.y,
+        };
+      });
+
+      viewport.addEventListener('pointermove', (e) => {
+        if (draggingNode) {
+          const dx = (e.clientX - draggingNode.startX) / zoom;
+          const dy = (e.clientY - draggingNode.startY) / zoom;
+          const target = nodes.find((n) => n.id === draggingNode.id);
+          if (target) {
+            target.x = draggingNode.origX + dx;
+            target.y = draggingNode.origY + dy;
+            renderCanvasFrame();
+          }
+          return;
+        }
+        if (panning) {
+          pan.x = panning.origPanX + (e.clientX - panning.startX);
+          pan.y = panning.origPanY + (e.clientY - panning.startY);
+          renderCanvasFrame();
+        }
+      });
+
+      function endPointer() {
+        if (draggingNode) {
+          savePositions();
+        }
+        draggingNode = null;
+        panning = null;
+      }
+
+      viewport.addEventListener('pointerup', endPointer);
+      viewport.addEventListener('pointerleave', endPointer);
+      viewport.addEventListener('pointercancel', endPointer);
+
+      viewport.addEventListener(
+        'wheel',
+        (e) => {
+          e.preventDefault();
+          const delta = e.deltaY < 0 ? 0.08 : -0.08;
+          zoom = Math.min(1.4, Math.max(0.65, Number((zoom + delta).toFixed(2))));
+          renderCanvasFrame();
+        },
+        { passive: false }
+      );
+
+      zoomInBtn?.addEventListener('click', () => {
+        zoom = Math.min(1.4, Number((zoom + 0.1).toFixed(2)));
+        renderCanvasFrame();
+      });
+
+      zoomOutBtn?.addEventListener('click', () => {
+        zoom = Math.max(0.65, Number((zoom - 0.1).toFixed(2)));
+        renderCanvasFrame();
+      });
+
+      resetBtn?.addEventListener('click', () => {
+        nodes = initialNodes.map((n) => ({ ...n }));
+        zoom = 1;
+        pan = { x: 0, y: 0 };
+        fitInitialPan();
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+        } catch {}
+        createNodeElements();
+        renderCanvasFrame();
+      });
+
+      const ACTIVE_CLS = ['bg-white', 'dark:bg-[#1B2123]', 'text-stone-950', 'dark:text-[#ECE9E1]', 'shadow-xs'];
+      const INACTIVE_CLS = ['text-stone-600', 'dark:text-stone-400', 'hover:text-stone-900', 'dark:hover:text-stone-200'];
+
+      filterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeFilter = btn.getAttribute('data-canvas-filter') || 'all';
+          filterBtns.forEach((b) => {
+            const isActive = b === btn;
+            b.setAttribute('aria-pressed', String(isActive));
+            b.classList.remove(...ACTIVE_CLS, ...INACTIVE_CLS);
+            b.classList.add(...(isActive ? ACTIVE_CLS : INACTIVE_CLS));
+          });
+          renderCanvasFrame();
+        });
+      });
+
+      fitInitialPan();
+      createNodeElements();
+      renderCanvasFrame();
+    })();
+  })();</script></main><footer class="mt-16 border-t border-stone-200 dark:border-stone-800"><div class="max-w-[1200px] mx-auto px-5 sm:px-8 py-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6 text-xs text-stone-500 dark:text-stone-400"><div class="space-y-1"><p class="font-display text-sm font-medium text-stone-800 dark:text-stone-200">青境随笔 · Cyanworld Journal</p><p>记录技术实践、数字工具、咖啡生活与日常思考。</p></div><nav aria-label="页脚导航" class="flex flex-wrap items-center gap-5"><a href="/blog/" class="hover:text-stone-900 dark:hover:text-stone-200 transition-colors">文章</a><a href="/blog/archive/" class="hover:text-stone-900 dark:hover:text-stone-200 transition-colors">归档</a><a href="/blog/tags/" class="hover:text-stone-900 dark:hover:text-stone-200 transition-colors">标签</a><a href="/blog/canvas/" class="hover:text-stone-900 dark:hover:text-stone-200 transition-colors">空间画布</a><a href="/blog/about/" class="hover:text-stone-900 dark:hover:text-stone-200 transition-colors">关于</a><span class="font-mono-tabular text-stone-400 dark:text-stone-500">© 2026 Cyanworld</span></nav></div></footer></div><dialog id="search-dialog" class="journal-dialog w-full h-full px-4 pt-16 sm:pt-24" closedby="any" aria-labelledby="search-dialog-title" data-index-url="/blog/search.json"><div id="search-dialog-panel" class="mx-auto w-full max-w-2xl rounded-xl border border-stone-200 dark:border-stone-800 bg-[#F9F8F5] dark:bg-[#14181A] shadow-xl overflow-hidden"><div class="flex items-center gap-3 px-5 py-4 border-b border-stone-200 dark:border-stone-800"><svg aria-hidden="true" class="w-4 h-4 text-stone-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><h2 id="search-dialog-title" class="sr-only">搜索刊物文章</h2><label for="search-input" class="sr-only">搜索文章关键词</label><input id="search-input" type="text" placeholder="搜索标题、关键词、清迈、咖啡或工具..." autocomplete="off" spellcheck="false" class="w-full bg-transparent text-sm text-stone-900 dark:text-[#ECE9E1] placeholder:text-stone-400 focus:outline-none"><button type="button" id="search-close-btn" aria-label="关闭搜索" class="p-1.5 rounded-md text-stone-500 hover:text-stone-900 dark:hover:text-white cursor-pointer"><svg aria-hidden="true" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button></div><div id="search-results" role="listbox" aria-label="搜索结果" class="max-h-[380px] overflow-y-auto divide-y divide-stone-200/70 dark:divide-stone-800/70"><div class="py-10 px-6 text-center text-sm text-stone-500 dark:text-stone-400">正在准备检索索引…</div></div><div class="px-5 py-2.5 border-t border-stone-200/70 dark:border-stone-800/70 bg-[#F4F2EC]/60 dark:bg-[#121618]/60 flex items-center justify-between text-[11px] font-mono-tabular text-stone-500 dark:text-stone-400"><span>↑↓ 选择 · Enter 打开 · Esc 关闭</span><span>本地静态索引</span></div></div></dialog><script type="module" src="/blog/_astro/SearchDialog.astro_astro_type_script_index_0_lang.Du0BvU1Y.js"></script></body></html>
